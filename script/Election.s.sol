@@ -10,10 +10,7 @@ contract ElectionScript is Script {
     function setUp() public {}
 
     function run() public {
-        vm.startBroadcast();
-
+        vm.broadcast();
         election = new Election();
-
-        vm.stopBroadcast();
     }
 }
