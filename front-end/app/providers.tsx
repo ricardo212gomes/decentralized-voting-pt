@@ -8,8 +8,7 @@ import {
 } from '@rainbow-me/rainbowkit';
 import { WagmiProvider } from 'wagmi';
 import {
-  mainnet,
-  goerli,
+  sepolia
 } from 'wagmi/chains';
 import {
   QueryClientProvider,
@@ -44,7 +43,7 @@ export const anvil = defineChain({
 const config = getDefaultConfig({
   appName: 'My RainbowKit App',
   projectId: 'YOUR_PROJECT_ID', // Replace with WalletConnect project ID
-  chains: [mainnet, goerli, anvil],
+  chains: [sepolia],
   ssr: true,
 });
 
