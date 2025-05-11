@@ -12,7 +12,7 @@ import {
 } from 'abstractionkit';
 import { Wallet, keccak256, solidityPacked, toBeArray } from 'ethers';
 
-const electionAddress = '0x902eF76CF356EfDC20047072319f95a3DEDdd36F';
+const electionAddress = '0x12Bf006A27C248fa170cA8C38ABcAcb6F9EAb461';
 const mockBackendPrivateKey = '0x3b514c21ae199477ec4dd1c02415ec3d92e396a3c1314d07256639b24920771e'; // For dev only
 
 export default function Home() {
@@ -27,6 +27,7 @@ export default function Home() {
 
   const mockSignFromBackend = async (userAddress: string) => {
     const backendWallet = new Wallet(mockBackendPrivateKey);
+    console.log("Backend Signer Address:", backendWallet.address);
     const messageHash = keccak256(
       solidityPacked(['address', 'string'], [userAddress, 'increment'])
     );
@@ -53,8 +54,9 @@ export default function Home() {
       console.log('Backend Signature:', backendSignature);
 
       // Build calldata for increment()
-      const functionSelector = getFunctionSelector('increment()');
-      const callData = createCallData(functionSelector, [], []);
+      const functionSelector = getFunctionSelector('increment(bytes)');
+      const callData = createCallData(functionSelector, ['bytes'], [backendSignature]);
+
 
       const userOp = await smartAccount.createUserOperation(
         [{ to: electionAddress, value: 0n, data: callData }],
