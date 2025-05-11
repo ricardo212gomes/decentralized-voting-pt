@@ -1,7 +1,5 @@
 'use client';
 
-import { ConnectButton } from '@rainbow-me/rainbowkit';
-import { useAccount } from 'wagmi';
 import { useReadContract } from 'wagmi';
 import { useState } from 'react';
 import { electionAbi } from '../abi/electionAbi';
@@ -12,12 +10,12 @@ import {
   createAndSignEip7702DelegationAuthorization,
   CandidePaymaster,
 } from 'abstractionkit';
-import { Wallet } from 'ethers';
+import { Wallet, keccak256, solidityPacked, toBeArray } from 'ethers';
 
 const electionAddress = '0x902eF76CF356EfDC20047072319f95a3DEDdd36F';
+const mockBackendPrivateKey = '0x3b514c21ae199477ec4dd1c02415ec3d92e396a3c1314d07256639b24920771e'; // For dev only
 
 export default function Home() {
-  const { address } = useAccount(); // RainbowKit user address
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 
@@ -27,27 +25,34 @@ export default function Home() {
     functionName: 'number',
   });
 
-  const handleIncrement = async () => {
-    if (!address) return setError('Wallet not connected');
+  const mockSignFromBackend = async (userAddress: string) => {
+    const backendWallet = new Wallet(mockBackendPrivateKey);
+    const messageHash = keccak256(
+      solidityPacked(['address', 'string'], [userAddress, 'increment'])
+    );
+    const signature = await backendWallet.signMessage(toBeArray(messageHash));
+    return signature;
+  };
 
+  const handleIncrement = async () => {
     setIsPending(true);
     setError(null);
 
     try {
-      // Get environment values
       const chainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID!);
       const bundlerUrl = process.env.NEXT_PUBLIC_BUNDLER_URL!;
       const rpcUrl = process.env.NEXT_PUBLIC_JSON_RPC_NODE_PROVIDER!;
       const paymasterUrl = process.env.NEXT_PUBLIC_PAYMASTER_URL!;
 
-      // Temporary EOA (in practice, derive from connected wallet or session)
-      const eoaDelegator = Wallet.createRandom();
-      const eoaDelegatorAddress = eoaDelegator.address;
-      const eoaDelegatorPrivateKey = eoaDelegator.privateKey;
+      // Temporary session EOA (delegator)
+      const delegator = Wallet.createRandom();
+      const smartAccount = new Simple7702Account(delegator.address);
 
-      const smartAccount = new Simple7702Account(eoaDelegatorAddress);
+      // Simulate backend permission for this smart account to increment
+      const backendSignature = await mockSignFromBackend(smartAccount.accountAddress);
+      console.log('Backend Signature:', backendSignature);
 
-      // Prepare callData for increment()
+      // Build calldata for increment()
       const functionSelector = getFunctionSelector('increment()');
       const callData = createCallData(functionSelector, [], []);
 
@@ -58,22 +63,25 @@ export default function Home() {
         { eip7702Auth: { chainId } }
       );
 
+      // Sign delegation with EOA
       userOp.eip7702Auth = createAndSignEip7702DelegationAuthorization(
         chainId,
         userOp.eip7702Auth.address,
         BigInt(userOp.eip7702Auth.nonce),
-        eoaDelegatorPrivateKey
+        delegator.privateKey
       );
 
+      // Sponsor with paymaster
       const paymaster = new CandidePaymaster(paymasterUrl);
       const [sponsoredUserOp] = await paymaster.createSponsorPaymasterUserOperation(
         userOp,
         bundlerUrl
       );
 
+      // Final UserOp signature
       sponsoredUserOp.signature = smartAccount.signUserOperation(
         sponsoredUserOp,
-        eoaDelegatorPrivateKey,
+        delegator.privateKey,
         chainId
       );
 
@@ -99,8 +107,6 @@ export default function Home() {
   return (
     <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
       <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <ConnectButton />
-
         <button
           onClick={handleIncrement}
           disabled={isPending}
