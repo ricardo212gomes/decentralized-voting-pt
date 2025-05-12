@@ -3,29 +3,36 @@ pragma solidity ^0.8.13;
 
 contract Election {
     uint256 public number;
-
-    // Backend signer address (hardcoded here for simplicity)
     address public immutable backendSigner;
+
+    mapping(bytes32 => bool) public isWhitelisted;
+    mapping(bytes32 => bool) public hasVoted;
 
     constructor(address _backendSigner) {
         backendSigner = _backendSigner;
     }
 
-    function setNumber(uint256 newNumber) public {
-        number = newNumber;
-    }
-
-    function increment(bytes memory backendSig) public {
-        // 1. Recreate the signed message hash
-        bytes32 messageHash = keccak256(abi.encodePacked(msg.sender, "increment"));
+    // Only backend can whitelist a hashed email (via signed message)
+    function addToWhitelist(bytes32 emailHash, bytes memory backendSig) public {
+        bytes32 messageHash = keccak256(abi.encodePacked(emailHash, "whitelist"));
         bytes32 ethSignedMessageHash = toEthSignedMessageHash(messageHash);
-
-        // 2. Recover signer address
         address signer = recoverSigner(ethSignedMessageHash, backendSig);
 
         require(signer == backendSigner, "Invalid backend signature");
+        isWhitelisted[emailHash] = true;
+    }
+
+    // Increment only if email is whitelisted and hasn't voted before
+    function increment(bytes32 emailHash) public {
+        require(isWhitelisted[emailHash], "Not whitelisted");
+        require(!hasVoted[emailHash], "Already voted");
 
         number++;
+        hasVoted[emailHash] = true;
+    }
+
+    function canVote(bytes32 emailHash) public view returns (bool) {
+        return isWhitelisted[emailHash] && !hasVoted[emailHash];
     }
 
     // ============ Helper methods for ECDSA ============
