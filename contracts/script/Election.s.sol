@@ -11,6 +11,7 @@ contract ElectionScript is Script {
 
     function run() public {
         vm.broadcast();
-        election = new Election();
+        address backendSigner = 0xC0914a9D21D3EC5B40908060227B3024394D3dfD;
+        election = new Election(backendSigner);
     }
 }
