@@ -63,4 +63,21 @@ export const electionAbi = [
     outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
     stateMutability: "view",
   },
+  {
+    type: "function",
+    name: "getParticipants",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "tuple[]",
+        internalType: "struct Election.Participant[]",
+        components: [
+          { name: "name", type: "string", internalType: "string" },
+          { name: "voteCount", type: "uint256", internalType: "uint256" },
+        ],
+      },
+    ],
+    stateMutability: "view",
+  },
 ];

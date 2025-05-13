@@ -11,11 +11,11 @@ import {
 } from 'abstractionkit';
 import { Wallet, keccak256, solidityPacked, toBeArray } from 'ethers';
 import { hashEmail } from '@/lib/hash';
-import { useReadContract, useWriteContract, useContractRead } from 'wagmi';
+import { useReadContract } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
-import Loading from '@/components/Loading'; 
+import Loading from '@/components/Loading';
 
-const electionAddress = '0x72C56896b4526cCf8B3254DD8c99A6Fd0149c065';
+const electionAddress = '0xdE105E27d289fA820D1d24176A4634eD5446CF90';
 const mockBackendPrivateKey = '0x3b514c21ae199477ec4dd1c02415ec3d92e396a3c1314d07256639b24920771e'; // For dev only
 
 export default function Home() {
@@ -41,9 +41,13 @@ export default function Home() {
     },
   });
 
+  const { data: participants } = useReadContract({
+    address: electionAddress,
+    abi: electionAbi,
+    functionName: 'getParticipants',
+  });
+
   useEffect(() => {
-    console.log('isWhitelisted', isWhitelisted);
-    
     if (email && emailHash && isWhitelisted === false) {
       handleWhitelist();
     }
@@ -51,9 +55,9 @@ export default function Home() {
 
   const mockSignFromBackend = async (emailHash: string, action: string) => {
     try {
-    const backendWallet = new Wallet(mockBackendPrivateKey);
-    const messageHash = keccak256(solidityPacked(['bytes32', 'string'], [emailHash, action]));
-    return await backendWallet.signMessage(toBeArray(messageHash));
+      const backendWallet = new Wallet(mockBackendPrivateKey);
+      const messageHash = keccak256(solidityPacked(['bytes32', 'string'], [emailHash, action]));
+      return await backendWallet.signMessage(toBeArray(messageHash));
     } catch (err) {
       throw new Error('Backend signature failed');
     }
@@ -105,7 +109,7 @@ export default function Home() {
       const sendResponse = await smartAccount.sendUserOperation(sponsoredUserOp, bundlerUrl);
       const receipt = await sendResponse.included();
       if (!receipt.success) throw new Error("Whitelist transaction failed");
-      
+
       await refetchIsWhitelisted();
       console.log("Whitelisted successfully:", receipt.receipt.transactionHash);
     } catch (err: any) {
@@ -207,6 +211,27 @@ export default function Home() {
           <p className="text-lg">Current number: {number.toString()}</p>
         )}
 
+        {Array.isArray(participants) && (
+          <div className="mt-8">
+            <h2 className="text-xl font-bold mb-4">Participants</h2>
+            <ul className="space-y-2">
+              {participants.map((p: any, idx: number) => (
+                <li
+                  key={idx}
+                  className="flex items-center gap-4 p-4 bg-white rounded-xl shadow-sm border hover:shadow-md transition-all"
+                >
+                  <input
+                    type="checkbox"
+                    disabled
+                    className="form-checkbox h-5 w-5 text-blue-600"
+                  />
+                  <span className="text-gray-900 font-medium">{p.name}</span>
+                  <span className="ml-auto text-sm text-gray-500">{p.voteCount.toString()} votes</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {error && <p className="text-red-500">{error}</p>}
       </main>
     </div>
