@@ -1,5 +1,5 @@
-import { keccak256, toUtf8Bytes } from "ethers";
+import { keccak256, toBytes } from 'viem';
 
-export const hashEmail = (email: string): `0x${string}` => {
-  return keccak256(toUtf8Bytes(email.toLowerCase())) as `0x${string}`;
-};
+export function hashEmail(email: string): `0x${string}` {
+  return keccak256(toBytes(email));
+}
