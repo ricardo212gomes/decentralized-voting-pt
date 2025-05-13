@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import {
   Simple7702Account,
@@ -11,19 +11,18 @@ import {
 } from 'abstractionkit';
 import { Wallet, keccak256, solidityPacked, toBeArray } from 'ethers';
 import { hashEmail } from '@/lib/hash';
-import { useReadContract } from 'wagmi';
+import { useReadContract, useWriteContract, useContractRead } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
 
-const electionAddress = '0x135AA09277ED463C7c0B523E26d05c196aE67B0B';
+const electionAddress = '0x72C56896b4526cCf8B3254DD8c99A6Fd0149c065';
 const mockBackendPrivateKey = '0x3b514c21ae199477ec4dd1c02415ec3d92e396a3c1314d07256639b24920771e'; // For dev only
 
 export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
   const { data: session } = useSession();
-
-  // Ensure email is available from the session
   const email = session?.user?.email;
+  const emailHash = email ? hashEmail(email) : null;
 
   const { data: number, refetch } = useReadContract({
     address: electionAddress,
@@ -31,24 +30,35 @@ export default function Home() {
     functionName: 'number',
   });
 
+  const { data: isWhitelisted } = useReadContract({
+    address: electionAddress,
+    abi: electionAbi,
+    functionName: 'isEmailWhitelisted',
+    args: emailHash ? [emailHash] : undefined,
+    query: {
+      enabled: !!emailHash,
+    },
+  });
+
+  useEffect(() => {
+    console.log('isWhitelisted', isWhitelisted);
+    
+    if (email && emailHash && isWhitelisted === false) {
+      handleWhitelist();
+    }
+  }, [email, emailHash, isWhitelisted]);
+
   const mockSignFromBackend = async (emailHash: string, action: string) => {
     const backendWallet = new Wallet(mockBackendPrivateKey);
     const messageHash = keccak256(solidityPacked(['bytes32', 'string'], [emailHash, action]));
-    const signature = await backendWallet.signMessage(toBeArray(messageHash));
-    return signature;
+    return await backendWallet.signMessage(toBeArray(messageHash));
   };
 
   const handleWhitelist = async () => {
-    if (!email) {
-      setError("Please sign in to whitelist.");
-      return;
-    }
+    if (!email || !emailHash) return;
 
     setIsPending(true);
-    setError(null);
-
     try {
-      const emailHash = hashEmail(email);
       const chainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID!);
       const bundlerUrl = process.env.NEXT_PUBLIC_BUNDLER_URL!;
       const rpcUrl = process.env.NEXT_PUBLIC_JSON_RPC_NODE_PROVIDER!;
@@ -56,7 +66,6 @@ export default function Home() {
 
       const delegator = Wallet.createRandom();
       const smartAccount = new Simple7702Account(delegator.address);
-
       const backendSignature = await mockSignFromBackend(emailHash, 'whitelist');
 
       const functionSelector = getFunctionSelector('addToWhitelist(bytes32,bytes)');
@@ -90,9 +99,7 @@ export default function Home() {
 
       const sendResponse = await smartAccount.sendUserOperation(sponsoredUserOp, bundlerUrl);
       const receipt = await sendResponse.included();
-
       if (!receipt.success) throw new Error("Whitelist transaction failed");
-
       console.log("Whitelisted successfully:", receipt.receipt.transactionHash);
     } catch (err: any) {
       console.error(err);
@@ -103,7 +110,7 @@ export default function Home() {
   };
 
   const handleIncrement = async () => {
-    if (!email) {
+    if (!email || !emailHash) {
       setError("Please sign in to vote.");
       return;
     }
@@ -112,7 +119,6 @@ export default function Home() {
     setError(null);
 
     try {
-      const emailHash = hashEmail(email);
       const chainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID!);
       const bundlerUrl = process.env.NEXT_PUBLIC_BUNDLER_URL!;
       const rpcUrl = process.env.NEXT_PUBLIC_JSON_RPC_NODE_PROVIDER!;
@@ -154,6 +160,7 @@ export default function Home() {
       const receipt = await sendResponse.included();
 
       if (receipt.success) {
+        refetch();
         console.log('Vote cast successfully:', receipt.receipt.transactionHash);
       } else {
         setError('Voting operation failed');
@@ -170,16 +177,8 @@ export default function Home() {
     <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
       <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
         <button
-          onClick={handleWhitelist}
-          disabled={isPending}
-          className="bg-green-600 hover:bg-green-700 text-white font-semibold px-6 py-2 rounded"
-        >
-          {isPending ? 'Whitelisting...' : 'Whitelist Email'}
-        </button>
-
-        <button
           onClick={handleIncrement}
-          disabled={isPending}
+          disabled={isPending || !isWhitelisted}
           className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2 rounded"
         >
           {isPending ? 'Voting...' : 'Vote via Smart Account'}
