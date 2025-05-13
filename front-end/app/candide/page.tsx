@@ -13,6 +13,7 @@ import { Wallet, keccak256, solidityPacked, toBeArray } from 'ethers';
 import { hashEmail } from '@/lib/hash';
 import { useReadContract, useWriteContract, useContractRead } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
+import Loading from '@/components/Loading'; 
 
 const electionAddress = '0x72C56896b4526cCf8B3254DD8c99A6Fd0149c065';
 const mockBackendPrivateKey = '0x3b514c21ae199477ec4dd1c02415ec3d92e396a3c1314d07256639b24920771e'; // For dev only
@@ -30,7 +31,7 @@ export default function Home() {
     functionName: 'number',
   });
 
-  const { data: isWhitelisted } = useReadContract({
+  const { data: isWhitelisted, refetch: refetchIsWhitelisted } = useReadContract({
     address: electionAddress,
     abi: electionAbi,
     functionName: 'isEmailWhitelisted',
@@ -100,6 +101,8 @@ export default function Home() {
       const sendResponse = await smartAccount.sendUserOperation(sponsoredUserOp, bundlerUrl);
       const receipt = await sendResponse.included();
       if (!receipt.success) throw new Error("Whitelist transaction failed");
+      
+      await refetchIsWhitelisted();
       console.log("Whitelisted successfully:", receipt.receipt.transactionHash);
     } catch (err: any) {
       console.error(err);
@@ -176,13 +179,25 @@ export default function Home() {
   return (
     <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
       <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <button
-          onClick={handleIncrement}
-          disabled={isPending || !isWhitelisted}
-          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2 rounded"
-        >
-          {isPending ? 'Voting...' : 'Vote via Smart Account'}
-        </button>
+        {isWhitelisted === undefined ? (
+          <Loading message="Checking whitelist status..." />
+        ) : isWhitelisted === false && isPending ? (
+          <Loading message="Whitelisting in progress..." />
+        ) : isWhitelisted === false && !isPending ? (
+          <p className="text-lg text-red-500">
+            You are not whitelisted. Something went wrong. Please refresh or try again.
+          </p>
+        ) : isPending ? (
+          <Loading message="Processing your action..." />
+        ) : (
+          <button
+            onClick={handleIncrement}
+            disabled={isPending}
+            className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2 rounded"
+          >
+            Vote via Smart Account
+          </button>
+        )}
 
         {typeof number === 'bigint' && (
           <p className="text-lg">Current number: {number.toString()}</p>
