@@ -31,6 +31,10 @@ contract Election {
         hasVoted[emailHash] = true;
     }
 
+    function isEmailWhitelisted(bytes32 emailHash) external view returns (bool) {
+        return isWhitelisted[emailHash];
+    }
+
     function canVote(bytes32 emailHash) public view returns (bool) {
         return isWhitelisted[emailHash] && !hasVoted[emailHash];
     }
