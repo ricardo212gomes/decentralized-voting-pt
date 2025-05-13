@@ -50,9 +50,13 @@ export default function Home() {
   }, [email, emailHash, isWhitelisted]);
 
   const mockSignFromBackend = async (emailHash: string, action: string) => {
+    try {
     const backendWallet = new Wallet(mockBackendPrivateKey);
     const messageHash = keccak256(solidityPacked(['bytes32', 'string'], [emailHash, action]));
     return await backendWallet.signMessage(toBeArray(messageHash));
+    } catch (err) {
+      throw new Error('Backend signature failed');
+    }
   };
 
   const handleWhitelist = async () => {
