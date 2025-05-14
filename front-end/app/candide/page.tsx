@@ -15,7 +15,7 @@ import { useReadContract } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
 import Loading from '@/components/Loading';
 
-const electionAddress = '0x6F566D034498804bE7f195b8015B55D7E91Fbb37';
+const electionAddress = '0x04fd71B51648d9Bbce9d40fc179E76621f45Cb4C';
 const mockBackendPrivateKey = '0x3b514c21ae199477ec4dd1c02415ec3d92e396a3c1314d07256639b24920771e'; // For dev only
 
 export default function Home() {
@@ -24,6 +24,7 @@ export default function Home() {
   const { data: session } = useSession();
   const email = session?.user?.email;
   const emailHash = email ? hashEmail(email) : null;
+  const [hasJustVoted, setHasJustVoted] = useState(false);
 
   const { data: isWhitelisted, refetch: refetchIsWhitelisted } = useReadContract({
     address: electionAddress,
@@ -179,6 +180,7 @@ export default function Home() {
   
       if (receipt.success) {
         await refetchHasVoted?.();
+        setHasJustVoted(true);
         console.log('Vote cast successfully:', receipt.receipt.transactionHash);
       } else {
         setError('Voting operation failed');
@@ -191,56 +193,72 @@ export default function Home() {
     }
   };
 
+  if (isWhitelisted === undefined || hasVoted === undefined || isPending === undefined) {
+    return (
+      <div className="flex justify-center items-center min-h-screen">
+        <Loading message="Checking eligibility..." />
+      </div>
+    );
+  }
+  
   return (
     <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
       <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        {isWhitelisted === undefined || hasVoted === undefined ? (
-          <Loading message="Checking eligibility..." />
-        ) : isWhitelisted === false && isPending ? (
-          <Loading message="Whitelisting in progress..." />
-        ) : isWhitelisted === false && !isPending ? (
-          <p className="text-lg text-red-500">
-            You are not whitelisted. Something went wrong. Please refresh or try again.
-          </p>
-        ) : hasVoted === true ? (
+        {isWhitelisted === false ? (
+          isPending ? (
+            <Loading message="Whitelisting in progress..." />
+          ) : (
+            <p className="text-lg text-red-500">
+              You are not whitelisted. Something went wrong. Please refresh or try again.
+            </p>
+          )
+        ) : hasJustVoted ? (
+          <div className="text-center">
+            <h2 className="text-xl font-bold text-green-600">✅ Vote Submitted!</h2>
+            <p className="text-gray-700 mt-2">Thank you for participating in the election.</p>
+          </div>
+        ) : hasVoted ? (
           <p className="text-lg text-green-600 font-semibold">You have already voted. Thank you!</p>
         ) : isPending ? (
           <Loading message="Processing your vote..." />
         ) : (
-          <button
-            onClick={handleVote}
-            disabled={isPending}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2 rounded"
-          >
-            Vote via Smart Account
-          </button>
+          <>
+            <button
+              onClick={handleVote}
+              disabled={isPending || selectedParticipant === null}
+              className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2 rounded disabled:opacity-50"
+            >
+              Vote via Smart Account
+            </button>
+  
+            {Array.isArray(participants) && (
+              <div className="mt-8">
+                <h2 className="text-xl font-bold mb-4">Participants</h2>
+                <ul className="space-y-2">
+                  {participants.map((p: any, idx: number) => (
+                    <li
+                      key={idx}
+                      onClick={() => setSelectedParticipant(idx)}
+                      className={`flex items-center gap-4 p-4 rounded-xl shadow-sm border transition-all cursor-pointer ${
+                        selectedParticipant === idx ? 'bg-blue-100 border-blue-600' : 'bg-white hover:shadow-md'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        checked={selectedParticipant === idx}
+                        onChange={() => setSelectedParticipant(idx)}
+                        className="form-radio h-5 w-5 text-blue-600"
+                      />
+                      <span className="text-gray-900 font-medium">{p.name}</span>
+                      <span className="ml-auto text-sm text-gray-500">{p.voteCount.toString()} votes</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
         )}
-
-        {Array.isArray(participants) && (
-          <div className="mt-8">
-            <h2 className="text-xl font-bold mb-4">Participants</h2>
-            <ul className="space-y-2">
-              {participants.map((p: any, idx: number) => (
-                <li
-                  key={idx}
-                  onClick={() => setSelectedParticipant(idx)}
-                  className={`flex items-center gap-4 p-4 rounded-xl shadow-sm border transition-all cursor-pointer ${
-                    selectedParticipant === idx ? 'bg-blue-100 border-blue-600' : 'bg-white hover:shadow-md'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    checked={selectedParticipant === idx}
-                    onChange={() => setSelectedParticipant(idx)}
-                    className="form-radio h-5 w-5 text-blue-600"
-                  />
-                  <span className="text-gray-900 font-medium">{p.name}</span>
-                  <span className="ml-auto text-sm text-gray-500">{p.voteCount.toString()} votes</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+  
         {error && <p className="text-red-500">{error}</p>}
       </main>
     </div>
