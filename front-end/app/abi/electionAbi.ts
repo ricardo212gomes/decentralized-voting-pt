@@ -37,13 +37,6 @@ export const electionAbi = [
   },
   {
     type: "function",
-    name: "increment",
-    inputs: [{ name: "emailHash", type: "bytes32", internalType: "bytes32" }],
-    outputs: [],
-    stateMutability: "nonpayable",
-  },
-  {
-    type: "function",
     name: "isEmailWhitelisted",
     inputs: [{ name: "emailHash", type: "bytes32", internalType: "bytes32" }],
     outputs: [{ name: "", type: "bool", internalType: "bool" }],
@@ -58,9 +51,29 @@ export const electionAbi = [
   },
   {
     type: "function",
-    name: "number",
+    name: "getParticipants",
     inputs: [],
-    outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
+    outputs: [
+      {
+        name: "",
+        type: "tuple[]",
+        internalType: "struct Election.Participant[]",
+        components: [
+          { name: "name", type: "string", internalType: "string" },
+          { name: "voteCount", type: "uint256", internalType: "uint256" },
+        ],
+      },
+    ],
     stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "vote",
+    inputs: [
+      { name: "emailHash", type: "bytes32", internalType: "bytes32" },
+      { name: "participantIndex", type: "uint256", internalType: "uint256" },
+    ],
+    outputs: [],
+    stateMutability: "nonpayable",
   },
 ];

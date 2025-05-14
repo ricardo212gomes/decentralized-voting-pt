@@ -2,14 +2,31 @@
 pragma solidity ^0.8.13;
 
 contract Election {
-    uint256 public number;
-    address public immutable backendSigner;
+    struct Participant {
+        string name;
+        uint256 voteCount;
+    }
 
+    address public immutable backendSigner;
     mapping(bytes32 => bool) public isWhitelisted;
     mapping(bytes32 => bool) public hasVoted;
 
+    Participant[] private participants;
+
     constructor(address _backendSigner) {
         backendSigner = _backendSigner;
+
+        // Set fixed participants
+        participants.push(Participant("PSD", 0));
+        participants.push(Participant("PS", 0));
+        participants.push(Participant("CHEGA", 0));
+        participants.push(Participant("IL", 0));
+        participants.push(Participant("BE", 0));
+        participants.push(Participant("PCP", 0));
+    }
+
+    function getParticipants() external view returns (Participant[] memory) {
+        return participants;
     }
 
     // Only backend can whitelist a hashed email (via signed message)
@@ -22,12 +39,13 @@ contract Election {
         isWhitelisted[emailHash] = true;
     }
 
-    // Increment only if email is whitelisted and hasn't voted before
-    function increment(bytes32 emailHash) public {
+    // Vote only if email is whitelisted and hasn't voted before
+    function vote(bytes32 emailHash, uint256 participantIndex) public {
         require(isWhitelisted[emailHash], "Not whitelisted");
         require(!hasVoted[emailHash], "Already voted");
+        require(participantIndex < participants.length, "Invalid participant index");
 
-        number++;
+        participants[participantIndex].voteCount += 1;
         hasVoted[emailHash] = true;
     }
 
@@ -57,7 +75,7 @@ contract Election {
             s := mload(add(signature, 64))
             v := byte(0, mload(add(signature, 96)))
         }
-
+        
         return ecrecover(ethSignedMessageHash, v, r, s);
     }
 }
