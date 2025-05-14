@@ -15,7 +15,7 @@ import { useReadContract } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
 import Loading from '@/components/Loading';
 
-const electionAddress = '0xdE105E27d289fA820D1d24176A4634eD5446CF90';
+const electionAddress = '0x6F566D034498804bE7f195b8015B55D7E91Fbb37';
 const mockBackendPrivateKey = '0x3b514c21ae199477ec4dd1c02415ec3d92e396a3c1314d07256639b24920771e'; // For dev only
 
 export default function Home() {
@@ -24,12 +24,6 @@ export default function Home() {
   const { data: session } = useSession();
   const email = session?.user?.email;
   const emailHash = email ? hashEmail(email) : null;
-
-  const { data: number, refetch } = useReadContract({
-    address: electionAddress,
-    abi: electionAbi,
-    functionName: 'number',
-  });
 
   const { data: isWhitelisted, refetch: refetchIsWhitelisted } = useReadContract({
     address: electionAddress,
@@ -45,6 +39,18 @@ export default function Home() {
     address: electionAddress,
     abi: electionAbi,
     functionName: 'getParticipants',
+  });
+
+  const [selectedParticipant, setSelectedParticipant] = useState<number | null>(null);
+
+  const { data: hasVoted, refetch: refetchHasVoted } = useReadContract({
+    address: electionAddress,
+    abi: electionAbi,
+    functionName: 'hasVoted',
+    args: emailHash ? [emailHash] : undefined,
+    query: {
+      enabled: !!emailHash,
+    },
   });
 
   useEffect(() => {
@@ -120,58 +126,59 @@ export default function Home() {
     }
   };
 
-  const handleIncrement = async () => {
-    if (!email || !emailHash) {
-      setError("Please sign in to vote.");
+  const handleVote = async () => {
+    if (!email || !emailHash || selectedParticipant === null) {
+      setError("Please select a candidate and ensure you're signed in.");
       return;
     }
-
+  
     setIsPending(true);
     setError(null);
-
+  
     try {
       const chainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID!);
       const bundlerUrl = process.env.NEXT_PUBLIC_BUNDLER_URL!;
       const rpcUrl = process.env.NEXT_PUBLIC_JSON_RPC_NODE_PROVIDER!;
       const paymasterUrl = process.env.NEXT_PUBLIC_PAYMASTER_URL!;
-
+  
       const delegator = Wallet.createRandom();
       const smartAccount = new Simple7702Account(delegator.address);
-
-      const functionSelector = getFunctionSelector('increment(bytes32)');
-      const callData = createCallData(functionSelector, ['bytes32'], [emailHash]);
-
+  
+      const functionSelector = getFunctionSelector('vote(bytes32,uint256)');
+      const callData = createCallData(
+        functionSelector,
+        ['bytes32', 'uint256'],
+        [emailHash, selectedParticipant]
+      );
+  
       const userOp = await smartAccount.createUserOperation(
         [{ to: electionAddress, value: 0n, data: callData }],
         rpcUrl,
         bundlerUrl,
         { eip7702Auth: { chainId } }
       );
-
+  
       userOp.eip7702Auth = createAndSignEip7702DelegationAuthorization(
         chainId,
         userOp.eip7702Auth.address,
         BigInt(userOp.eip7702Auth.nonce),
         delegator.privateKey
       );
-
+  
       const paymaster = new CandidePaymaster(paymasterUrl);
-      const [sponsoredUserOp] = await paymaster.createSponsorPaymasterUserOperation(
-        userOp,
-        bundlerUrl
-      );
-
+      const [sponsoredUserOp] = await paymaster.createSponsorPaymasterUserOperation(userOp, bundlerUrl);
+  
       sponsoredUserOp.signature = smartAccount.signUserOperation(
         sponsoredUserOp,
         delegator.privateKey,
         chainId
       );
-
+  
       const sendResponse = await smartAccount.sendUserOperation(sponsoredUserOp, bundlerUrl);
       const receipt = await sendResponse.included();
-
+  
       if (receipt.success) {
-        refetch();
+        await refetchHasVoted?.();
         console.log('Vote cast successfully:', receipt.receipt.transactionHash);
       } else {
         setError('Voting operation failed');
@@ -187,28 +194,26 @@ export default function Home() {
   return (
     <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
       <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        {isWhitelisted === undefined ? (
-          <Loading message="Checking whitelist status..." />
+        {isWhitelisted === undefined || hasVoted === undefined ? (
+          <Loading message="Checking eligibility..." />
         ) : isWhitelisted === false && isPending ? (
           <Loading message="Whitelisting in progress..." />
         ) : isWhitelisted === false && !isPending ? (
           <p className="text-lg text-red-500">
             You are not whitelisted. Something went wrong. Please refresh or try again.
           </p>
+        ) : hasVoted === true ? (
+          <p className="text-lg text-green-600 font-semibold">You have already voted. Thank you!</p>
         ) : isPending ? (
-          <Loading message="Processing your action..." />
+          <Loading message="Processing your vote..." />
         ) : (
           <button
-            onClick={handleIncrement}
+            onClick={handleVote}
             disabled={isPending}
             className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2 rounded"
           >
             Vote via Smart Account
           </button>
-        )}
-
-        {typeof number === 'bigint' && (
-          <p className="text-lg">Current number: {number.toString()}</p>
         )}
 
         {Array.isArray(participants) && (
@@ -218,12 +223,16 @@ export default function Home() {
               {participants.map((p: any, idx: number) => (
                 <li
                   key={idx}
-                  className="flex items-center gap-4 p-4 bg-white rounded-xl shadow-sm border hover:shadow-md transition-all"
+                  onClick={() => setSelectedParticipant(idx)}
+                  className={`flex items-center gap-4 p-4 rounded-xl shadow-sm border transition-all cursor-pointer ${
+                    selectedParticipant === idx ? 'bg-blue-100 border-blue-600' : 'bg-white hover:shadow-md'
+                  }`}
                 >
                   <input
-                    type="checkbox"
-                    disabled
-                    className="form-checkbox h-5 w-5 text-blue-600"
+                    type="radio"
+                    checked={selectedParticipant === idx}
+                    onChange={() => setSelectedParticipant(idx)}
+                    className="form-radio h-5 w-5 text-blue-600"
                   />
                   <span className="text-gray-900 font-medium">{p.name}</span>
                   <span className="ml-auto text-sm text-gray-500">{p.voteCount.toString()} votes</span>

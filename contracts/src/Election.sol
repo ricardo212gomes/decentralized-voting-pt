@@ -2,8 +2,6 @@
 pragma solidity ^0.8.13;
 
 contract Election {
-    uint256 public number;
-
     struct Participant {
         string name;
         uint256 voteCount;
@@ -41,12 +39,13 @@ contract Election {
         isWhitelisted[emailHash] = true;
     }
 
-    // Increment only if email is whitelisted and hasn't voted before
-    function increment(bytes32 emailHash) public {
+    // Vote only if email is whitelisted and hasn't voted before
+    function vote(bytes32 emailHash, uint256 participantIndex) public {
         require(isWhitelisted[emailHash], "Not whitelisted");
         require(!hasVoted[emailHash], "Already voted");
+        require(participantIndex < participants.length, "Invalid participant index");
 
-        number++;
+        participants[participantIndex].voteCount += 1;
         hasVoted[emailHash] = true;
     }
 
