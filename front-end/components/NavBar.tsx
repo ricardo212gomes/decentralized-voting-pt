@@ -22,8 +22,8 @@ export function NavBar() {
           Dashboard
         </Link>
         <Link
-          href="/candide"
-          className={linkStyle('/candide')}
+          href="/vote"
+          className={linkStyle('/vote')}
         >
           Vote
         </Link>
