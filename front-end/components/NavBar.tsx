@@ -13,10 +13,20 @@ export function NavBar() {
     }`;
 
   return (
-    <nav className="w-full flex justify-between items-center px-6 py-4 border-b bg-white">
+    <nav className="w-full flex justify-between items-center px-6 py-4 bg-gray-800 text-white">
       <div className="flex gap-4">
-        <Link href="/dashboard" className={linkStyle('/dashboard')}>Dashboard</Link>
-        <Link href="/candide" className={linkStyle('/candide')}>Vote</Link>
+        <Link
+          href="/dashboard"
+          className={linkStyle('/dashboard')}
+        >
+          Dashboard
+        </Link>
+        <Link
+          href="/candide"
+          className={linkStyle('/candide')}
+        >
+          Vote
+        </Link>
       </div>
       <button
         onClick={() => signOut()}

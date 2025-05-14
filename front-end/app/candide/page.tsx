@@ -1,5 +1,4 @@
 'use client';
-
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import {
@@ -195,72 +194,89 @@ export default function Home() {
 
   if (isWhitelisted === undefined || hasVoted === undefined || isPending === undefined) {
     return (
-      <div className="flex justify-center items-center min-h-screen">
-        <Loading message="Checking eligibility..." />
+      <div className="flex justify-center items-center min-h-screen bg-gray-200 animate-fade-in">
+        <div className="text-center space-y-4">
+          <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-300 border-t-transparent mx-auto" />
+          <p className="text-gray-600 text-lg font-medium">Checking eligibility...</p>
+        </div>
       </div>
     );
   }
   
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        {isWhitelisted === false ? (
-          isPending ? (
-            <Loading message="Whitelisting in progress..." />
+    <div className="min-h-screen bg-gray-200 py-10 px-4 sm:px-10">
+      <div className="max-w-3xl mx-auto space-y-10">
+        {/* Title */}
+        <h1 className="text-4xl font-bold text-center text-gray-800">Election Voting</h1>
+  
+        {/* Whitelist or Voting Process */}
+        <main className="bg-white p-8 rounded-2xl shadow-lg border border-gray-300 space-y-8">
+          {/* Whitelist Status */}
+          {isWhitelisted === false ? (
+            isPending ? (
+              <Loading message="Whitelisting in progress..." />
+            ) : (
+              <p className="text-lg text-red-500 text-center">
+                You are not whitelisted. Something went wrong. Please refresh or try again.
+              </p>
+            )
+          ) : hasJustVoted ? (
+            <div className="text-center">
+              <h2 className="text-2xl font-semibold text-green-600">✅ Vote Submitted!</h2>
+              <p className="text-gray-700 mt-4">Thank you for participating in the election.</p>
+            </div>
+          ) : hasVoted ? (
+            <p className="text-lg text-green-600 font-semibold text-center">You have already voted. Thank you!</p>
+          ) : isPending ? (
+            <Loading message="Processing your vote..." />
           ) : (
-            <p className="text-lg text-red-500">
-              You are not whitelisted. Something went wrong. Please refresh or try again.
-            </p>
-          )
-        ) : hasJustVoted ? (
-          <div className="text-center">
-            <h2 className="text-xl font-bold text-green-600">✅ Vote Submitted!</h2>
-            <p className="text-gray-700 mt-2">Thank you for participating in the election.</p>
-          </div>
-        ) : hasVoted ? (
-          <p className="text-lg text-green-600 font-semibold">You have already voted. Thank you!</p>
-        ) : isPending ? (
-          <Loading message="Processing your vote..." />
-        ) : (
-          <>
-            <button
-              onClick={handleVote}
-              disabled={isPending || selectedParticipant === null}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2 rounded disabled:opacity-50"
-            >
-              Vote via Smart Account
-            </button>
-  
-            {Array.isArray(participants) && (
-              <div className="mt-8">
-                <h2 className="text-xl font-bold mb-4">Participants</h2>
-                <ul className="space-y-2">
-                  {participants.map((p: any, idx: number) => (
-                    <li
-                      key={idx}
-                      onClick={() => setSelectedParticipant(idx)}
-                      className={`flex items-center gap-4 p-4 rounded-xl shadow-sm border transition-all cursor-pointer ${
-                        selectedParticipant === idx ? 'bg-blue-100 border-blue-600' : 'bg-white hover:shadow-md'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        checked={selectedParticipant === idx}
-                        onChange={() => setSelectedParticipant(idx)}
-                        className="form-radio h-5 w-5 text-blue-600"
-                      />
-                      <span className="text-gray-900 font-medium">{p.name}</span>
-                      <span className="ml-auto text-sm text-gray-500">{p.voteCount.toString()} votes</span>
-                    </li>
-                  ))}
-                </ul>
+            <>
+              {/* Voting Button */}
+              <div className="text-center">
+                <button
+                  onClick={handleVote}
+                  disabled={isPending || selectedParticipant === null}
+                  className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-8 py-3 rounded-lg shadow-md transition-all duration-300 ease-in-out disabled:opacity-50"
+                >
+                  Vote via Smart Account
+                </button>
               </div>
-            )}
-          </>
-        )}
   
-        {error && <p className="text-red-500">{error}</p>}
-      </main>
+              {/* Participants List */}
+              {Array.isArray(participants) && (
+                <div className="mt-8">
+                  <h2 className="text-2xl font-semibold mb-6 text-center">Select a Participant</h2>
+                  <ul className="space-y-4">
+                    {participants.map((p: any, idx: number) => (
+                      <li
+                        key={idx}
+                        onClick={() => setSelectedParticipant(idx)}
+                        className={`flex items-center gap-4 p-6 rounded-xl shadow-lg border cursor-pointer transition-all duration-300 ease-in-out hover:shadow-xl ${
+                          selectedParticipant === idx ? 'bg-blue-100 border-blue-600' : 'bg-white hover:bg-gray-100 border-gray-300'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          checked={selectedParticipant === idx}
+                          onChange={() => setSelectedParticipant(idx)}
+                          className="form-radio h-5 w-5 text-blue-600"
+                        />
+                        <div className="flex-1">
+                          <span className="text-lg font-medium text-gray-900">{p.name}</span>
+                          <div className="text-sm text-gray-500 mt-1">{p.voteCount.toString()} votes</div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          )}
+        </main>
+  
+        {/* Error Message */}
+        {error && <p className="text-red-500 text-center text-lg">{error}</p>}
+      </div>
     </div>
   );
 }
