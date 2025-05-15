@@ -65,41 +65,44 @@ export default function Dashboard() {
           {/* Participant List */}
           <div className="bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
             <h2 className="text-2xl font-semibold mb-6 text-gray-700">Candidates</h2>
-            <ul className="space-y-8">
+            <ul className="divide-y divide-gray-300">
               {participants.map((p: Participant, idx: number) => {
                 const percent = totalVotes > 0n
                   ? Number((BigInt(p.voteCount) * 100n) / totalVotes)
                   : 0;
 
                 return (
-                  <li key={idx} className="space-y-3 border-b border-gray-300 pb-4">
-                    <div className="flex items-center space-x-4">
-                      <img
-                        src={p.imageURL}
-                        alt={`${p.name} logo`}
-                        className="w-14 h-14 object-contain rounded"
-                      />
-                      <div>
-                        <h3 className="text-xl font-semibold text-gray-900">{p.name}</h3>
+                  <li key={idx} className="py-3 flex items-center space-x-3">
+                    <img
+                      src={p.imageURL}
+                      alt={`${p.name} logo`}
+                      className="w-10 h-10 object-contain rounded"
+                    />
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-semibold text-gray-900 truncate">
+                          {p.name}
+                        </h3>
                         <button
                           onClick={() => setSelectedParticipant(p)}
-                          className="text-sm text-white bg-blue-600 hover:bg-blue-700 rounded-md px-3 py-1 mt-1"
+                          className="text-xs text-white bg-blue-600 hover:bg-blue-700 rounded px-2 py-0.5"
                         >
                           Ver proposta
                         </button>
                       </div>
-                    </div>
 
-                    <div className="flex justify-between items-center mt-2">
-                      <span className="text-base font-medium text-gray-900">
-                        {p.voteCount.toString()} votes ({percent}%)
-                      </span>
-                    </div>
-                    <div className="h-3 w-full bg-gray-200 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-blue-500 transition-all duration-500"
-                        style={{ width: `${percent}%` }}
-                      />
+                      <div className="flex items-center justify-between mt-1">
+                        <span className="text-sm font-medium text-gray-900">
+                          {p.voteCount.toString()} votes ({percent}%)
+                        </span>
+                        <div className="w-24 h-2 bg-gray-200 rounded-full overflow-hidden ml-4 flex-shrink-0">
+                          <div
+                            className="h-full bg-blue-500 transition-all duration-500"
+                            style={{ width: `${percent}%` }}
+                          />
+                        </div>
+                      </div>
                     </div>
                   </li>
                 );
@@ -136,8 +139,9 @@ export default function Dashboard() {
           <Dialog
             as="div"
             className="fixed inset-0 z-50 flex items-center justify-center p-4"
-            onClose={() => setSelectedParticipant(null)}
+            onClose={() => setSelectedParticipant(null)} // closes on outside click or ESC
           >
+            {/* Backdrop */}
             <div className="fixed inset-0 bg-black/20 backdrop-blur-sm" aria-hidden="true" />
 
             <Transition
@@ -151,10 +155,10 @@ export default function Dashboard() {
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <div className="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 text-left shadow-xl">
-                <h2 className="text-xl font-semibold text-gray-900">
+              <Dialog.Panel className="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 text-left shadow-xl">
+                <Dialog.Title className="text-xl font-semibold text-gray-900">
                   {selectedParticipant.name}
-                </h2>
+                </Dialog.Title>
 
                 <div className="mt-4">
                   <img
@@ -176,7 +180,7 @@ export default function Dashboard() {
                     Fechar
                   </button>
                 </div>
-              </div>
+              </Dialog.Panel>
             </Transition>
           </Dialog>
         </Transition>
