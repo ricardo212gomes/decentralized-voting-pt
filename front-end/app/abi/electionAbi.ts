@@ -60,6 +60,8 @@ export const electionAbi = [
         internalType: "struct Election.Participant[]",
         components: [
           { name: "name", type: "string", internalType: "string" },
+          { name: "proposal", type: "string", internalType: "string" },
+          { name: "imageURL", type: "string", internalType: "string" },
           { name: "voteCount", type: "uint256", internalType: "uint256" },
         ],
       },

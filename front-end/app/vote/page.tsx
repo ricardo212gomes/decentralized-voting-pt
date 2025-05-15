@@ -14,7 +14,7 @@ import { useReadContract } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
 import Loading from '@/components/Loading';
 
-const electionAddress = '0x04fd71B51648d9Bbce9d40fc179E76621f45Cb4C';
+const electionAddress = '0x6C0076FcA5E6802206606662Bc3C6810CF419A64';
 const mockBackendPrivateKey = '0x3b514c21ae199477ec4dd1c02415ec3d92e396a3c1314d07256639b24920771e'; // For dev only
 
 export default function Home() {
