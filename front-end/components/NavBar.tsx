@@ -15,17 +15,11 @@ export function NavBar() {
   return (
     <nav className="w-full flex justify-between items-center px-6 py-4 bg-gray-800 text-white">
       <div className="flex gap-4">
-        <Link
-          href="/dashboard"
-          className={linkStyle('/dashboard')}
-        >
+        <Link href="/dashboard" className={linkStyle('/dashboard')}>
           Dashboard
         </Link>
-        <Link
-          href="/vote"
-          className={linkStyle('/vote')}
-        >
-          Vote
+        <Link href="/vote" className={linkStyle('/vote')}>
+          Voto
         </Link>
       </div>
       <button

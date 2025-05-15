@@ -32,7 +32,7 @@ export default function Dashboard() {
       <div className="flex justify-center items-center min-h-screen bg-gray-200 animate-fade-in">
         <div className="text-center space-y-4">
           <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-400 border-t-transparent mx-auto" />
-          <p className="text-gray-700 text-lg font-medium">Loading voting stats...</p>
+          <p className="text-gray-700 text-lg font-medium">A carregar estatísticas de votação...</p>
         </div>
       </div>
     );
@@ -49,7 +49,7 @@ export default function Dashboard() {
   if (!Array.isArray(participants)) {
     return (
       <div className="flex justify-center items-center min-h-screen bg-gray-200 animate-fade-in">
-        <p className="text-lg text-red-500 font-semibold">Error: Unexpected data format from contract.</p>
+        <p className="text-lg text-red-500 font-semibold">Erro: Formato de dados inesperado do contrato.</p>
       </div>
     );
   }
@@ -59,12 +59,12 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-gray-200 px-4 py-10 sm:px-10">
       <div className="max-w-6xl mx-auto space-y-10">
-        <h1 className="text-3xl font-bold text-center text-gray-800">Election Dashboard</h1>
+        <h1 className="text-3xl font-bold text-center text-gray-800">Painel da Eleição</h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Participant List */}
           <div className="bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
-            <h2 className="text-2xl font-semibold mb-6 text-gray-700">Candidates</h2>
+            <h2 className="text-2xl font-semibold mb-6 text-gray-700">Candidatos</h2>
             <ul className="divide-y divide-gray-300">
               {participants.map((p: Participant, idx: number) => {
                 const percent = totalVotes > 0n
@@ -94,7 +94,7 @@ export default function Dashboard() {
 
                       <div className="flex items-center justify-between mt-1">
                         <span className="text-sm font-medium text-gray-900">
-                          {p.voteCount.toString()} votes ({percent}%)
+                          {p.voteCount.toString()} votos ({percent}%)
                         </span>
                         <div className="w-24 h-2 bg-gray-200 rounded-full overflow-hidden ml-4 flex-shrink-0">
                           <div
@@ -112,7 +112,7 @@ export default function Dashboard() {
 
           {/* Pie Chart */}
           <div className="bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
-            <h2 className="text-2xl font-semibold mb-6 text-gray-700">Vote Distribution</h2>
+            <h2 className="text-2xl font-semibold mb-6 text-gray-700">Distribuição de Votos</h2>
             <VotePieChart
               data={participants.map((p: Participant) => ({
                 name: p.name,

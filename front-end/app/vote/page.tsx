@@ -65,7 +65,7 @@ export default function Home() {
       const messageHash = keccak256(solidityPacked(['bytes32', 'string'], [emailHash, action]));
       return await backendWallet.signMessage(toBeArray(messageHash));
     } catch (err) {
-      throw new Error('Backend signature failed');
+      throw new Error('Falha na assinatura do backend');
     }
   };
 
@@ -114,13 +114,13 @@ export default function Home() {
 
       const sendResponse = await smartAccount.sendUserOperation(sponsoredUserOp, bundlerUrl);
       const receipt = await sendResponse.included();
-      if (!receipt.success) throw new Error("Whitelist transaction failed");
+      if (!receipt.success) throw new Error("Falha na transação de whitelist");
 
       await refetchIsWhitelisted();
-      console.log("Whitelisted successfully:", receipt.receipt.transactionHash);
+      console.log("Whitelist efetuada com sucesso:", receipt.receipt.transactionHash);
     } catch (err: any) {
       console.error(err);
-      setError(err.message || 'Something went wrong during whitelisting');
+      setError(err.message || 'Ocorreu um erro durante o processo de whitelist');
     } finally {
       setIsPending(false);
     }
@@ -128,7 +128,7 @@ export default function Home() {
 
   const handleVote = async () => {
     if (!email || !emailHash || selectedParticipant === null) {
-      setError("Please select a candidate and ensure you're signed in.");
+      setError("Por favor, selecione um candidato e certifique-se que está autenticado.");
       return;
     }
   
@@ -180,13 +180,13 @@ export default function Home() {
       if (receipt.success) {
         await refetchHasVoted?.();
         setHasJustVoted(true);
-        console.log('Vote cast successfully:', receipt.receipt.transactionHash);
+        console.log('Voto submetido com sucesso:', receipt.receipt.transactionHash);
       } else {
-        setError('Voting operation failed');
+        setError('Falha na operação de voto');
       }
     } catch (err: any) {
       console.error(err);
-      setError(err.message || 'Something went wrong during voting');
+      setError(err.message || 'Ocorreu um erro durante a votação');
     } finally {
       setIsPending(false);
     }
@@ -197,7 +197,7 @@ export default function Home() {
       <div className="flex justify-center items-center min-h-screen bg-gray-200 animate-fade-in">
         <div className="text-center space-y-4">
           <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-300 border-t-transparent mx-auto" />
-          <p className="text-gray-600 text-lg font-medium">Checking eligibility...</p>
+          <p className="text-gray-600 text-lg font-medium">A verificar elegibilidade...</p>
         </div>
       </div>
     );
@@ -207,28 +207,28 @@ export default function Home() {
     <div className="min-h-screen bg-gray-200 py-10 px-4 sm:px-10">
       <div className="max-w-3xl mx-auto space-y-10">
         {/* Title */}
-        <h1 className="text-4xl font-bold text-center text-gray-800">Election Voting</h1>
+        <h1 className="text-4xl font-bold text-center text-gray-800">Votação Eleitoral</h1>
   
         {/* Whitelist or Voting Process */}
         <main className="bg-white p-8 rounded-2xl shadow-lg border border-gray-300 space-y-8">
           {/* Whitelist Status */}
           {isWhitelisted === false ? (
             isPending ? (
-              <Loading message="Whitelisting in progress..." />
+              <Loading message="A registar na whitelist..." />
             ) : (
               <p className="text-lg text-red-500 text-center">
-                You are not whitelisted. Something went wrong. Please refresh or try again.
+                Não está na whitelist. Algo correu mal. Por favor, actualize a página ou tente novamente.
               </p>
             )
           ) : hasJustVoted ? (
             <div className="text-center">
-              <h2 className="text-2xl font-semibold text-green-600">✅ Vote Submitted!</h2>
-              <p className="text-gray-700 mt-4">Thank you for participating in the election.</p>
+              <h2 className="text-2xl font-semibold text-green-600">✅ Voto Submetido!</h2>
+              <p className="text-gray-700 mt-4">Obrigado por participar na eleição.</p>
             </div>
           ) : hasVoted ? (
-            <p className="text-lg text-green-600 font-semibold text-center">You have already voted. Thank you!</p>
+            <p className="text-lg text-green-600 font-semibold text-center">Já votou. Obrigado!</p>
           ) : isPending ? (
-            <Loading message="Processing your vote..." />
+            <Loading message="A processar o seu voto..." />
           ) : (
             <>
               {/* Voting Button */}
@@ -238,14 +238,14 @@ export default function Home() {
                   disabled={isPending || selectedParticipant === null}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-8 py-3 rounded-lg shadow-md transition-all duration-300 ease-in-out disabled:opacity-50"
                 >
-                  Vote via Smart Account
+                  Votar via Conta Inteligente
                 </button>
               </div>
   
               {/* Participants List */}
               {Array.isArray(participants) && (
                 <div className="mt-8">
-                  <h2 className="text-2xl font-semibold mb-6 text-center">Select a Participant</h2>
+                  <h2 className="text-2xl font-semibold mb-6 text-center">Selecione um Candidato</h2>
                   <ul className="space-y-4">
                     {participants.map((p: any, idx: number) => (
                       <li
@@ -263,7 +263,7 @@ export default function Home() {
                         />
                         <div className="flex-1">
                           <span className="text-lg font-medium text-gray-900">{p.name}</span>
-                          <div className="text-sm text-gray-500 mt-1">{p.voteCount.toString()} votes</div>
+                          <div className="text-sm text-gray-500 mt-1">{p.voteCount.toString()} votos</div>
                         </div>
                       </li>
                     ))}
