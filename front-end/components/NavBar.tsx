@@ -26,7 +26,7 @@ export function NavBar() {
         onClick={() => signOut()}
         className="text-sm text-red-500 hover:underline"
       >
-        Logout
+        Sair
       </button>
     </nav>
   );
