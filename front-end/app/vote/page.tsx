@@ -14,7 +14,7 @@ import { useReadContract } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
 import Loading from '@/components/Loading';
 
-const electionAddress = '0x6C0076FcA5E6802206606662Bc3C6810CF419A64';
+const electionAddress = '0xa449710eD1Ad8913324C5E4d364EaDBf2Ff1b47F';
 const mockBackendPrivateKey = '0x3b514c21ae199477ec4dd1c02415ec3d92e396a3c1314d07256639b24920771e'; // For dev only
 
 export default function Home() {
@@ -35,13 +35,13 @@ export default function Home() {
     },
   });
 
-  const { data: participants } = useReadContract({
+  const { data: candidates } = useReadContract({
     address: electionAddress,
     abi: electionAbi,
-    functionName: 'getParticipants',
+    functionName: 'getCandidates',
   });
 
-  const [selectedParticipant, setSelectedParticipant] = useState<number | null>(null);
+  const [selectedCandidate, setSelectedCandidate] = useState<number | null>(null);
 
   const { data: hasVoted, refetch: refetchHasVoted } = useReadContract({
     address: electionAddress,
@@ -127,7 +127,7 @@ export default function Home() {
   };
 
   const handleVote = async () => {
-    if (!email || !emailHash || selectedParticipant === null) {
+    if (!email || !emailHash || selectedCandidate === null) {
       setError("Por favor, selecione um candidato e certifique-se que está autenticado.");
       return;
     }
@@ -148,7 +148,7 @@ export default function Home() {
       const callData = createCallData(
         functionSelector,
         ['bytes32', 'uint256'],
-        [emailHash, selectedParticipant]
+        [emailHash, selectedCandidate]
       );
   
       const userOp = await smartAccount.createUserOperation(
@@ -235,35 +235,35 @@ export default function Home() {
               <div className="text-center">
                 <button
                   onClick={handleVote}
-                  disabled={isPending || selectedParticipant === null}
+                  disabled={isPending || selectedCandidate === null}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-8 py-3 rounded-lg shadow-md transition-all duration-300 ease-in-out disabled:opacity-50"
                 >
                   Votar via Conta Inteligente
                 </button>
               </div>
   
-              {/* Participants List */}
-              {Array.isArray(participants) && (
+              {/* Candidates List */}
+              {Array.isArray(candidates) && (
                 <div className="mt-8">
                   <h2 className="text-2xl font-semibold mb-6 text-center">Selecione um Candidato</h2>
                   <ul className="space-y-4">
-                    {participants.map((p: any, idx: number) => (
+                    {candidates.map((c: any, idx: number) => (
                       <li
                         key={idx}
-                        onClick={() => setSelectedParticipant(idx)}
+                        onClick={() => setSelectedCandidate(idx)}
                         className={`flex items-center gap-4 p-6 rounded-xl shadow-lg border cursor-pointer transition-all duration-300 ease-in-out hover:shadow-xl ${
-                          selectedParticipant === idx ? 'bg-blue-100 border-blue-600' : 'bg-white hover:bg-gray-100 border-gray-300'
+                          selectedCandidate === idx ? 'bg-blue-100 border-blue-600' : 'bg-white hover:bg-gray-100 border-gray-300'
                         }`}
                       >
                         <input
                           type="radio"
-                          checked={selectedParticipant === idx}
-                          onChange={() => setSelectedParticipant(idx)}
+                          checked={selectedCandidate === idx}
+                          onChange={() => setSelectedCandidate(idx)}
                           className="form-radio h-5 w-5 text-blue-600"
                         />
                         <div className="flex-1">
-                          <span className="text-lg font-medium text-gray-900">{p.name}</span>
-                          <div className="text-sm text-gray-500 mt-1">{p.voteCount.toString()} votos</div>
+                          <span className="text-lg font-medium text-gray-900">{c.name}</span>
+                          <div className="text-sm text-gray-500 mt-1">{c.voteCount.toString()} votos</div>
                         </div>
                       </li>
                     ))}

@@ -2,7 +2,7 @@
 pragma solidity ^0.8.13;
 
 contract Election {
-    struct Participant {
+    struct Candidate {
         string name;
         string proposal;
         string imageURL;
@@ -13,13 +13,13 @@ contract Election {
     mapping(bytes32 => bool) public isWhitelisted;
     mapping(bytes32 => bool) public hasVoted;
 
-    Participant[] private participants;
+    Candidate[] private candidates;
 
     constructor(address _backendSigner) {
         backendSigner = _backendSigner;
 
-        // Fixed participants with detailed proposals and real logo URLs
-        participants.push(Participant(
+        // Fixed candidates with detailed proposals and real logo URLs
+        candidates.push(Candidate(
             "PSD",
             "O PSD prop\u00F5e uma reforma fiscal progressiva, com foco na redu\u00E7\u00E3o do IRS e IRC, promo\u00E7\u00E3o da inova\u00E7\u00E3o e empreendedorismo, "
             "e aposta no investimento estrangeiro. Defende ainda uma administra\u00E7\u00E3o p\u00FAblica mais eficiente e uma maior autonomia regional.",
@@ -27,7 +27,7 @@ contract Election {
             0
         ));
 
-        participants.push(Participant(
+        candidates.push(Candidate(
             "PS",
             "O Partido Socialista defende o refor\u00E7o do Estado Social, com prioridade ao investimento na sa\u00FAde, educa\u00E7\u00E3o e habita\u00E7\u00E3o acess\u00EDvel. "
             "A proposta inclui ainda a transi\u00E7\u00E3o energ\u00E9tica justa, crescimento sustent\u00E1vel e pol\u00EDticas de inclus\u00E3o social e igualdade de oportunidades.",
@@ -35,7 +35,7 @@ contract Election {
             0
         ));
 
-        participants.push(Participant(
+        candidates.push(Candidate(
             "CHEGA",
             "CHEGA prop\u00F5e o endurecimento do combate \u00E0 corrup\u00E7\u00E3o, o refor\u00E7o da autoridade do Estado e mudan\u00E7as constitucionais. "
             "Defende pol\u00EDticas restritivas de imigra\u00E7\u00E3o, revis\u00E3o dos apoios sociais e prioridade \u00E0 seguran\u00E7a, ordem e valores tradicionais portugueses.",
@@ -43,7 +43,7 @@ contract Election {
             0
         ));
 
-        participants.push(Participant(
+        candidates.push(Candidate(
             "IL",
             "A Iniciativa Liberal defende uma redu\u00E7\u00E3o da carga fiscal, liberaliza\u00E7\u00E3o da economia e diminui\u00E7\u00E3o do papel do Estado. "
             "Promove a liberdade individual, o empreendedorismo, a concorr\u00EAncia nos servi\u00E7os p\u00FAblicos e reformas institucionais baseadas na transpar\u00EAncia.",
@@ -51,7 +51,7 @@ contract Election {
             0
         ));
 
-        participants.push(Participant(
+        candidates.push(Candidate(
             "BE",
             "O Bloco de Esquerda defende a justi\u00E7a social atrav\u00E9s do refor\u00E7o dos servi\u00E7os p\u00FAblicos, igualdade de g\u00E9nero, direitos laborais e prote\u00E7\u00E3o ambiental. "
             "A proposta inclui taxa\u00E7\u00E3o de grandes fortunas, pol\u00EDticas anti-discrimina\u00E7\u00E3o e combate \u00E0 precariedade.",
@@ -59,7 +59,7 @@ contract Election {
             0
         ));
 
-        participants.push(Participant(
+        candidates.push(Candidate(
             "PCP",
             "O Partido Comunista Portugu\u00EAs prop\u00F5e a nacionaliza\u00E7\u00E3o de setores estrat\u00E9gicos, valoriza\u00E7\u00E3o dos sal\u00E1rios e das pens\u00F5es, "
             "defesa intransigente dos servi\u00E7os p\u00FAblicos e dos direitos dos trabalhadores. Advoga pela soberania nacional e solidariedade internacional.",
@@ -68,8 +68,8 @@ contract Election {
         ));
     }
 
-    function getParticipants() external view returns (Participant[] memory) {
-        return participants;
+    function getCandidates() external view returns (Candidate[] memory) {
+        return candidates;
     }
 
     // Only backend can whitelist a hashed email (via signed message)
@@ -83,12 +83,12 @@ contract Election {
     }
 
     // Vote only if email is whitelisted and hasn't voted before
-    function vote(bytes32 emailHash, uint256 participantIndex) public {
+    function vote(bytes32 emailHash, uint256 candidateIndex) public {
         require(isWhitelisted[emailHash], "Not whitelisted");
         require(!hasVoted[emailHash], "Already voted");
-        require(participantIndex < participants.length, "Invalid participant index");
+        require(candidateIndex < candidates.length, "Invalid candidate index");
 
-        participants[participantIndex].voteCount += 1;
+        candidates[candidateIndex].voteCount += 1;
         hasVoted[emailHash] = true;
     }
 
