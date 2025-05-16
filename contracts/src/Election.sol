@@ -14,9 +14,14 @@ contract Election {
     mapping(bytes32 => bool) public hasVoted;
 
     Candidate[] private candidates;
+    
+    uint256 public immutable votingDeadline;
 
     constructor(address _backendSigner) {
         backendSigner = _backendSigner;
+
+        // Set deadline: June 24, 2025 23:59:59 UTC = 1750819199
+        votingDeadline = 1750819199;
 
         // Fixed candidates with detailed proposals and real logo URLs
         candidates.push(Candidate(
@@ -74,6 +79,8 @@ contract Election {
 
     // Only backend can whitelist a hashed email (via signed message)
     function addToWhitelist(bytes32 emailHash, bytes memory backendSig) public {
+        require(block.timestamp <= votingDeadline, "Voting period has ended");
+        
         bytes32 messageHash = keccak256(abi.encodePacked(emailHash, "whitelist"));
         bytes32 ethSignedMessageHash = toEthSignedMessageHash(messageHash);
         address signer = recoverSigner(ethSignedMessageHash, backendSig);
@@ -84,6 +91,7 @@ contract Election {
 
     // Vote only if email is whitelisted and hasn't voted before
     function vote(bytes32 emailHash, uint256 candidateIndex) public {
+        require(block.timestamp <= votingDeadline, "Voting period has ended");
         require(isWhitelisted[emailHash], "Not whitelisted");
         require(!hasVoted[emailHash], "Already voted");
         require(candidateIndex < candidates.length, "Invalid candidate index");

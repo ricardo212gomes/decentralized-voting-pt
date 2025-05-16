@@ -7,7 +7,7 @@ import dynamic from 'next/dynamic';
 import { Dialog, Transition } from '@headlessui/react';
 import Loading from '@/components/Loading';
 
-const electionAddress = '0xa449710eD1Ad8913324C5E4d364EaDBf2Ff1b47F';
+const electionAddress = '0xAFfffEB247233ca30aE34C7Ac607f1A2D4228c43';
 const VotePieChart = dynamic(() => import('@/components/VotePieChart'), { ssr: false });
 
 interface Candidate {
@@ -15,6 +15,18 @@ interface Candidate {
   proposal: string;
   imageURL: string;
   voteCount: bigint;
+}
+
+function formatDeadline(timestamp?: bigint): string {
+  if (!timestamp) return 'Desconhecido';
+  const date = new Date(Number(timestamp) * 1000);
+  return date.toLocaleString('pt-PT', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 export default function Dashboard() {
@@ -27,6 +39,13 @@ export default function Dashboard() {
     abi: electionAbi,
     functionName: 'getCandidates',
   });
+
+  const { data: deadline } = useReadContract({
+    address: electionAddress,
+    abi: electionAbi,
+    functionName: 'votingDeadline',
+  }) as { data: bigint | undefined };
+  
 
   const totalVotes = (candidates as Candidate[])?.reduce(
     (sum, c) => sum + BigInt(c.voteCount),
@@ -61,6 +80,12 @@ export default function Dashboard() {
           🇵🇹 Painel da Eleição
         </h1>
 
+        {deadline && (
+          <p className="text-center text-sm text-gray-700 mt-2">
+            🗓️ Termina em: <span className="font-medium">{formatDeadline(deadline)}</span>
+          </p>
+        )}
+        
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Candidate List */}
           <div className="bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
@@ -177,4 +202,3 @@ export default function Dashboard() {
     </div>
   );
 }
-
