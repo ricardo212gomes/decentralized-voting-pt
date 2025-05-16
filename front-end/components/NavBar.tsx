@@ -16,7 +16,7 @@ export function NavBar() {
     <nav className="w-full flex justify-between items-center px-6 py-4 bg-gray-800 text-white">
       <div className="flex gap-4">
         <Link href="/dashboard" className={linkStyle('/dashboard')}>
-          Dashboard
+          Painel
         </Link>
         <Link href="/vote" className={linkStyle('/vote')}>
           Voto
