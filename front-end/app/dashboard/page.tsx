@@ -5,6 +5,7 @@ import { useReadContract } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
 import dynamic from 'next/dynamic';
 import { Dialog, Transition } from '@headlessui/react';
+import Loading from '@/components/Loading';
 
 const electionAddress = '0xa449710eD1Ad8913324C5E4d364EaDBf2Ff1b47F';
 const VotePieChart = dynamic(() => import('@/components/VotePieChart'), { ssr: false });
@@ -27,44 +28,43 @@ export default function Dashboard() {
     functionName: 'getCandidates',
   });
 
+  const totalVotes = (candidates as Candidate[])?.reduce(
+    (sum, c) => sum + BigInt(c.voteCount),
+    0n
+  ) ?? 0n;
+
   if (isLoading) {
-    return (
-      <div className="flex justify-center items-center min-h-screen bg-gray-200 animate-fade-in">
-        <div className="text-center space-y-4">
-          <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-400 border-t-transparent mx-auto" />
-          <p className="text-gray-700 text-lg font-medium">A carregar estatísticas de votação...</p>
-        </div>
-      </div>
-    );
+    return <Loading message="A carregar estatísticas de votação..." />;
   }
 
   if (error) {
     return (
-      <div className="flex justify-center items-center min-h-screen bg-gray-200 animate-fade-in">
-        <p className="text-lg text-red-500 font-semibold">{error}</p>
+      <div className="flex justify-center items-center min-h-screen bg-[#F2F0EC] animate-fade-in">
+        <p className="text-lg text-red-600 font-semibold">{error}</p>
       </div>
     );
   }
 
   if (!Array.isArray(candidates)) {
     return (
-      <div className="flex justify-center items-center min-h-screen bg-gray-200 animate-fade-in">
-        <p className="text-lg text-red-500 font-semibold">Erro: Formato de dados inesperado do contrato.</p>
+      <div className="flex justify-center items-center min-h-screen bg-[#F2F0EC] animate-fade-in">
+        <p className="text-lg text-red-600 font-semibold">Erro: Formato de dados inesperado do contrato.</p>
       </div>
     );
   }
 
-  const totalVotes = candidates.reduce((sum, c) => sum + BigInt(c.voteCount), 0n);
-
   return (
-    <div className="min-h-screen bg-gray-200 px-4 py-10 sm:px-10">
+    <div className="min-h-screen bg-[#F2F0EC] px-4 py-10 sm:px-10">
       <div className="max-w-6xl mx-auto space-y-10">
-        <h1 className="text-3xl font-bold text-center text-gray-800">Painel da Eleição</h1>
+        {/* Portuguese-Style Header */}
+        <h1 className="text-4xl font-bold text-center text-green-800 tracking-tight">
+          🇵🇹 Painel da Eleição
+        </h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Candidate List */}
           <div className="bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
-            <h2 className="text-2xl font-semibold mb-6 text-gray-700">Candidatos</h2>
+            <h2 className="text-2xl font-semibold mb-6 text-red-700">Candidatos</h2>
             <ul className="divide-y divide-gray-300">
               {candidates.map((c: Candidate, idx: number) => {
                 const percent = totalVotes > 0n
@@ -86,7 +86,7 @@ export default function Dashboard() {
                         </h3>
                         <button
                           onClick={() => setSelectedCandidate(c)}
-                          className="text-xs text-white bg-blue-600 hover:bg-blue-700 rounded px-2 py-0.5"
+                          className="text-xs text-white bg-green-600 hover:bg-green-700 rounded px-2 py-0.5"
                         >
                           Ver proposta
                         </button>
@@ -98,7 +98,7 @@ export default function Dashboard() {
                         </span>
                         <div className="w-24 h-2 bg-gray-200 rounded-full overflow-hidden ml-4 flex-shrink-0">
                           <div
-                            className="h-full bg-blue-500 transition-all duration-500"
+                            className="h-full bg-red-500 transition-all duration-500"
                             style={{ width: `${percent}%` }}
                           />
                         </div>
@@ -112,7 +112,7 @@ export default function Dashboard() {
 
           {/* Pie Chart */}
           <div className="bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
-            <h2 className="text-2xl font-semibold mb-6 text-gray-700">Distribuição de Votos</h2>
+            <h2 className="text-2xl font-semibold mb-6 text-red-700">Distribuição de Votos</h2>
             <VotePieChart
               data={candidates.map((c: Candidate) => ({
                 name: c.name,
@@ -125,29 +125,18 @@ export default function Dashboard() {
 
       {/* Modal */}
       {selectedCandidate && (
-        <Transition
-          appear
-          show={true}
-          as={Fragment}
-          enter="transition-opacity duration-200"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="transition-opacity duration-150"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
-        >
+        <Transition appear show as={Fragment}>
           <Dialog
             as="div"
             className="fixed inset-0 z-50 flex items-center justify-center p-4"
-            onClose={() => setSelectedCandidate(null)} // closes on outside click or ESC
+            onClose={() => setSelectedCandidate(null)}
           >
-            {/* Backdrop */}
             <div className="fixed inset-0 bg-black/20 backdrop-blur-sm" aria-hidden="true" />
 
             <Transition
               as={Fragment}
               appear
-              show={true}
+              show
               enter="transition-all ease-out duration-200"
               enterFrom="opacity-0 scale-95"
               enterTo="opacity-100 scale-100"
@@ -188,3 +177,4 @@ export default function Dashboard() {
     </div>
   );
 }
+

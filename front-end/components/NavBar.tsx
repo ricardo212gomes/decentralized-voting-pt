@@ -8,13 +8,14 @@ export function NavBar() {
   const pathname = usePathname();
 
   const linkStyle = (path: string) =>
-    `px-4 py-2 rounded hover:bg-gray-100 ${
-      pathname === path ? 'font-semibold text-blue-600' : 'text-gray-700'
+    `px-4 py-2 rounded hover:bg-[#2C5142] transition ${
+      pathname === path ? 'font-semibold text-yellow-300' : 'text-gray-200'
     }`;
 
   return (
-    <nav className="w-full flex justify-between items-center px-6 py-4 bg-gray-800 text-white">
-      <div className="flex gap-4">
+    <nav className="w-full flex justify-between items-center px-6 py-4 bg-[#1B3A2F] text-white shadow-md">
+      <div className="flex items-center gap-6">
+        <span className="text-lg font-bold text-yellow-400">🇵🇹 Voto Livre</span>
         <Link href="/dashboard" className={linkStyle('/dashboard')}>
           Painel
         </Link>
@@ -24,7 +25,7 @@ export function NavBar() {
       </div>
       <button
         onClick={() => signOut()}
-        className="text-sm text-red-500 hover:underline"
+        className="text-sm text-red-300 hover:text-white transition"
       >
         Sair
       </button>
