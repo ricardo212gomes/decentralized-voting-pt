@@ -214,7 +214,16 @@ export default function Vote() {
       </div>
     );
   }
+
+  if (!emailHash || isWhitelisted === undefined || (email && isWhitelisted === false && !isPending)) {
     return <Loading message="A verificar elegibilidade..." />;
+  }
+
+  if (isPending) {
+    if (isWhitelisted === false) {
+      return <Loading message="A registar na whitelist..." />;
+    }
+    return <Loading message="A submeter o seu voto..." />;
   }
 
   return (
@@ -223,19 +232,7 @@ export default function Vote() {
         <h1 className="text-4xl font-bold text-center text-green-800">🇵🇹 Votação Nacional</h1>
 
         <main className="bg-white p-8 rounded-2xl shadow-lg border border-gray-200 space-y-8">
-          {error && (
-            <p className="text-center text-red-600 font-semibold">{error}</p>
-          )}
-
-          {isWhitelisted === false ? (
-            isPending ? (
-              <Loading message="A registar na whitelist..." />
-            ) : (
-              <p className="text-lg text-red-600 text-center">
-                Não está na whitelist. Atualize a página ou tente novamente.
-              </p>
-            )
-          ) : hasJustVoted ? (
+          {hasJustVoted ? (
             <div className="text-center">
               <h2 className="text-2xl font-semibold text-green-600">✅ Voto Submetido!</h2>
               <p className="text-gray-700 mt-2">Obrigado por participar nas eleições.</p>
