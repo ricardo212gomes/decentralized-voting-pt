@@ -89,6 +89,7 @@ export default function Vote() {
     if (!email || !emailHash) return;
 
     setIsPending(true);
+    
     try {
       const chainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID!);
       const bundlerUrl = process.env.NEXT_PUBLIC_BUNDLER_URL!;
@@ -136,7 +137,7 @@ export default function Vote() {
 
       await refetchIsWhitelisted();
     } catch (err: any) {
-      setError(err.message || 'Erro ao tentar entrar na whitelist');
+      setError(`Erro ao tentar entrar na whitelist: ${err.message}`);
     } finally {
       setIsPending(false);
     }
@@ -204,7 +205,15 @@ export default function Vote() {
     }
   };
 
-  if (isWhitelisted === undefined || hasVoted === undefined || isPending === undefined) {
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F2F0EC] px-4">
+        <p className="text-center text-red-600 text-lg font-semibold max-w-md">
+          {error}
+        </p>
+      </div>
+    );
+  }
     return <Loading message="A verificar elegibilidade..." />;
   }
 
