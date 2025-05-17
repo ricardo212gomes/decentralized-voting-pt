@@ -1,10 +1,9 @@
 'use client';
-import { useState, Fragment } from 'react';
+import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useReadContract } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
 import dynamic from 'next/dynamic';
-import { Dialog, DialogPanel, DialogTitle, Transition } from '@headlessui/react';
 import Loading from '@/components/Loading';
 import { redirect } from 'next/navigation';
 import ProposalModal from '@/components/ProposalModal';
