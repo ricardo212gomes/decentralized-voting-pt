@@ -24,8 +24,8 @@ export function NavBar() {
         </Link>
       </div>
       <button
-        onClick={() => signOut()}
-        className="text-sm text-red-300 hover:text-white transition"
+        onClick={() => signOut({ callbackUrl: '/' })}
+        className="px-4 py-2 rounded hover:bg-red-500 transition text-red-300 hover:text-white cursor-pointer"
       >
         Sair
       </button>
