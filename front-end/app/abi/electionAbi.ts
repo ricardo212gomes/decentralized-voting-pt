@@ -51,15 +51,17 @@ export const electionAbi = [
   },
   {
     type: "function",
-    name: "getParticipants",
+    name: "getCandidates",
     inputs: [],
     outputs: [
       {
         name: "",
         type: "tuple[]",
-        internalType: "struct Election.Participant[]",
+        internalType: "struct Election.Candidate[]",
         components: [
           { name: "name", type: "string", internalType: "string" },
+          { name: "proposal", type: "string", internalType: "string" },
+          { name: "imageURL", type: "string", internalType: "string" },
           { name: "voteCount", type: "uint256", internalType: "uint256" },
         ],
       },
@@ -71,9 +73,16 @@ export const electionAbi = [
     name: "vote",
     inputs: [
       { name: "emailHash", type: "bytes32", internalType: "bytes32" },
-      { name: "participantIndex", type: "uint256", internalType: "uint256" },
+      { name: "candidateIndex", type: "uint256", internalType: "uint256" },
     ],
     outputs: [],
     stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "votingDeadline",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
+    stateMutability: "view",
   },
 ];

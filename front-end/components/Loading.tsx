@@ -1,14 +1,17 @@
 import React from 'react';
-import { ClipLoader } from 'react-spinners'; // You can choose other loaders like DotLoader, RingLoader, etc.
+import { ClipLoader } from 'react-spinners';
 
 interface LoadingProps {
   message?: string;
 }
 
-const Loading: React.FC<LoadingProps> = ({ message = 'Loading...' }) => (
-  <div className="flex flex-col items-center justify-center space-y-2">
-    <ClipLoader size={50} color="#0000FF" loading={true} />
-    <p className="text-lg text-gray-700">{message}</p>
+const Loading: React.FC<LoadingProps> = ({ message = 'A carregar...' }) => (
+  <div
+    className="min-h-screen flex flex-col items-center justify-center px-6 sm:px-10"
+    style={{ backgroundColor: '#F2F0EC' }}
+  >
+    <ClipLoader size={50} color="#166534" loading={true} />
+    <p className="mt-4 text-lg font-serif text-green-900 text-center">{message}</p>
   </div>
 );
 
