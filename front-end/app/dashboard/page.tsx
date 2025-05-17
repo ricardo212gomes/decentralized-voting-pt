@@ -7,6 +7,7 @@ import dynamic from 'next/dynamic';
 import { Dialog, DialogPanel, DialogTitle, Transition } from '@headlessui/react';
 import Loading from '@/components/Loading';
 import { redirect } from 'next/navigation';
+import ProposalModal from '@/components/ProposalModal';
 
 const electionAddress = '0xAFfffEB247233ca30aE34C7Ac607f1A2D4228c43';
 const VotePieChart = dynamic(() => import('@/components/VotePieChart'), { ssr: false });
@@ -146,54 +147,10 @@ export default function Dashboard() {
 
       {/* Modal */}
       {selectedCandidate && (
-        <Transition appear show as={Fragment}>
-          <Dialog
-            as="div"
-            className="fixed inset-0 z-50 flex items-center justify-center p-4"
-            onClose={() => setSelectedCandidate(null)}
-          >
-            <div className="fixed inset-0 bg-black/20 backdrop-blur-sm" aria-hidden="true" />
-
-            <Transition
-              as={Fragment}
-              appear
-              show
-              enter="transition-all ease-out duration-200"
-              enterFrom="opacity-0 scale-95"
-              enterTo="opacity-100 scale-100"
-              leave="transition-all ease-in duration-150"
-              leaveFrom="opacity-100 scale-100"
-              leaveTo="opacity-0 scale-95"
-            >
-              <DialogPanel className="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 text-left shadow-xl">
-                <DialogTitle className="text-xl font-semibold text-gray-900">
-                  {selectedCandidate.name}
-                </DialogTitle>
-
-                <div className="mt-4">
-                  <img
-                    src={selectedCandidate.imageURL}
-                    alt={selectedCandidate.name}
-                    className="w-full h-48 object-contain rounded-md mb-4"
-                  />
-                  <p className="text-sm text-gray-700 whitespace-pre-line">
-                    {selectedCandidate.proposal}
-                  </p>
-                </div>
-
-                <div className="mt-6 flex justify-end">
-                  <button
-                    type="button"
-                    className="inline-flex justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
-                    onClick={() => setSelectedCandidate(null)}
-                  >
-                    Fechar
-                  </button>
-                </div>
-              </DialogPanel>
-            </Transition>
-          </Dialog>
-        </Transition>
+        <ProposalModal
+          candidate={selectedCandidate}
+          onClose={() => setSelectedCandidate(null)}
+        />
       )}
     </div>
   );
