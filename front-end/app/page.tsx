@@ -1,10 +1,22 @@
+// app/page.tsx
 import LoginButton from '@/components/LoginButton';
 
 export default function HomePage() {
   return (
-    <main className="p-6">
-      <h1 className="text-2xl font-bold mb-4">Portugal Voting Prototype</h1>
-      <LoginButton />
+    <main className="flex flex-col items-center justify-center min-h-screen bg-[#F2F0EC] px-4 text-center animate-fade-in">
+      <div className="max-w-xl space-y-6">
+        <h1 className="text-4xl sm:text-5xl font-extrabold text-green-900">
+          🇵🇹 Voto Livre
+        </h1>
+        <p className="text-gray-700 text-lg sm:text-xl">
+          Esta é uma plataforma de voto inovadora. <br />
+          Aqui, os votos são registados diretamente <strong>na blockchain</strong>,
+          garantindo <span className="text-red-700 font-medium">transparência</span>,
+          <span className="text-yellow-600 font-medium"> segurança</span> e
+          <span className="text-green-700 font-medium"> descentralização</span>.
+        </p>
+        <LoginButton />
+      </div>
     </main>
   );
 }

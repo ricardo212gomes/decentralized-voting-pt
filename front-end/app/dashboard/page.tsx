@@ -6,6 +6,7 @@ import { electionAbi } from '../abi/electionAbi';
 import dynamic from 'next/dynamic';
 import { Dialog, Transition } from '@headlessui/react';
 import Loading from '@/components/Loading';
+import { redirect } from 'next/navigation';
 
 const electionAddress = '0xAFfffEB247233ca30aE34C7Ac607f1A2D4228c43';
 const VotePieChart = dynamic(() => import('@/components/VotePieChart'), { ssr: false });
@@ -30,9 +31,12 @@ function formatDeadline(timestamp?: bigint): string {
 }
 
 export default function Dashboard() {
-  const [error, setError] = useState<string | null>(null);
   const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
   const { data: session } = useSession();
+
+  if (!session) {
+    redirect('/');
+  }
 
   const { data: candidates, isLoading } = useReadContract({
     address: electionAddress,
@@ -54,14 +58,6 @@ export default function Dashboard() {
 
   if (isLoading) {
     return <Loading message="A carregar estatísticas de votação..." />;
-  }
-
-  if (error) {
-    return (
-      <div className="flex justify-center items-center min-h-screen bg-[#F2F0EC] animate-fade-in">
-        <p className="text-lg text-red-600 font-semibold">{error}</p>
-      </div>
-    );
   }
 
   if (!Array.isArray(candidates)) {

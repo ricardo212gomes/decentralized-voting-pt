@@ -14,6 +14,7 @@ import { hashEmail } from '@/lib/hash';
 import { useReadContract } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
 import Loading from '@/components/Loading';
+import { redirect } from 'next/navigation';
 
 const electionAddress = '0xAFfffEB247233ca30aE34C7Ac607f1A2D4228c43';
 const mockBackendPrivateKey =
@@ -26,7 +27,7 @@ interface Candidate {
   imageURL: string;
 }
 
-export default function Home() {
+export default function Vote() {
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [hasJustVoted, setHasJustVoted] = useState(false);
@@ -35,6 +36,10 @@ export default function Home() {
   const { data: session } = useSession();
   const email = session?.user?.email;
   const emailHash = email ? hashEmail(email) : null;
+  
+  if (!session) {
+    redirect('/');
+  }
 
   const {
     data: isWhitelisted,
