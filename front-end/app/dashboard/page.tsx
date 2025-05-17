@@ -4,7 +4,7 @@ import { useSession } from 'next-auth/react';
 import { useReadContract } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
 import dynamic from 'next/dynamic';
-import { Dialog, Transition } from '@headlessui/react';
+import { Dialog, DialogPanel, DialogTitle, Transition } from '@headlessui/react';
 import Loading from '@/components/Loading';
 import { redirect } from 'next/navigation';
 
@@ -165,10 +165,10 @@ export default function Dashboard() {
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <Dialog.Panel className="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 text-left shadow-xl">
-                <Dialog.Title className="text-xl font-semibold text-gray-900">
+              <DialogPanel className="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 text-left shadow-xl">
+                <DialogTitle className="text-xl font-semibold text-gray-900">
                   {selectedCandidate.name}
-                </Dialog.Title>
+                </DialogTitle>
 
                 <div className="mt-4">
                   <img
@@ -190,7 +190,7 @@ export default function Dashboard() {
                     Fechar
                   </button>
                 </div>
-              </Dialog.Panel>
+              </DialogPanel>
             </Transition>
           </Dialog>
         </Transition>
