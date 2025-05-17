@@ -9,7 +9,7 @@ import Loading from '@/components/Loading';
 import { redirect } from 'next/navigation';
 import ProposalModal from '@/components/ProposalModal';
 
-const electionAddress = '0xAFfffEB247233ca30aE34C7Ac607f1A2D4228c43';
+const electionAddress = process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS  as `0x${string}`;
 const VotePieChart = dynamic(() => import('@/components/VotePieChart'), { ssr: false });
 
 interface Candidate {

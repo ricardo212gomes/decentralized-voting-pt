@@ -16,7 +16,7 @@ import { electionAbi } from '../abi/electionAbi';
 import Loading from '@/components/Loading';
 import { redirect } from 'next/navigation';
 
-const electionAddress = '0xAFfffEB247233ca30aE34C7Ac607f1A2D4228c43';
+const electionAddress = process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS  as `0x${string}`;
 const mockBackendPrivateKey =
   '0x3b514c21ae199477ec4dd1c02415ec3d92e396a3c1314d07256639b24920771e'; // Dev only
 
