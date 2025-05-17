@@ -258,11 +258,12 @@ export default function Vote() {
                       }`}
                     >
                       <div className="flex items-center gap-4">
-                        <img
-                          src={c.imageURL}
-                          alt={c.name}
-                          className="w-14 h-14 object-cover rounded-full border"
-                        />
+                      <img
+                        src={c.imageURL}
+                        alt={c.name}
+                        className="max-w-[64px] max-h-[64px] object-contain"
+                      />
+
                         <div>
                           <h3 className="text-lg font-bold text-gray-800">{c.name}</h3>
                           <p className="text-sm text-gray-600">{c.voteCount.toString()} votos</p>
