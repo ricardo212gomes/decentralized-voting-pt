@@ -269,7 +269,9 @@ export default function Vote() {
 
                         <div>
                           <h3 className="text-lg font-bold text-gray-800">{c.name}</h3>
-                          <p className="text-sm text-gray-600">{c.voteCount.toString()} votos</p>
+                          <p className="text-sm text-gray-600">
+                            {c.voteCount.toString()} {c.voteCount === 1n ? 'voto' : 'votos'}
+                          </p>
                         </div>
                       </div>
                     </li>

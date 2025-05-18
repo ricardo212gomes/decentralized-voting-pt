@@ -117,7 +117,7 @@ export default function Dashboard() {
 
                       <div className="flex items-center justify-between mt-1">
                         <span className="text-sm font-medium text-gray-900">
-                          {c.voteCount.toString()} votos ({percent}%)
+                          {c.voteCount.toString()} {c.voteCount === 1n ? 'voto' : 'votos'} ({percent}%)
                         </span>
                         <div className="w-24 h-2 bg-gray-200 rounded-full overflow-hidden ml-4 flex-shrink-0">
                           <div
