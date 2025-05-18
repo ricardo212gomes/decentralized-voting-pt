@@ -33,13 +33,16 @@ export default function Vote() {
   const [hasJustVoted, setHasJustVoted] = useState(false);
   const [selectedCandidate, setSelectedCandidate] = useState<number | null>(null);
 
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
+
+  useEffect(() => {
+    if (status === 'unauthenticated') {
+      redirect('/');
+    }
+  }, [status]);
+
   const email = session?.user?.email;
   const emailHash = email ? hashEmail(email) : null;
-  
-  if (!session) {
-    redirect('/');
-  }
 
   const {
     data: isWhitelisted,
