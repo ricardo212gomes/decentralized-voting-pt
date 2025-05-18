@@ -30,9 +30,22 @@ function formatDeadline(timestamp?: bigint): string {
   });
 }
 
+// New helper to get HH:MM:SS remaining
+function getRemainingTime(deadline?: bigint): string {
+  if (!deadline) return '';
+  const ms = Number(deadline) * 1000 - Date.now();
+  if (ms <= 0) return '00:00:00';
+
+  const hours = Math.floor(ms / (1000 * 60 * 60));
+  const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((ms % (1000 * 60)) / 1000);
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
 export default function Dashboard() {
   const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
   const [hasDeadlinePassed, setHasDeadlinePassed] = useState(false);
+  const [remainingTime, setRemainingTime] = useState('');
   const { data: session, status } = useSession();
 
   useEffect(() => {
@@ -60,6 +73,17 @@ export default function Dashboard() {
       setHasDeadlinePassed(now > deadlineMs);
     }
   }, [deadline]);
+
+  // Live countdown effect
+  useEffect(() => {
+    if (!deadline || hasDeadlinePassed) return;
+
+    const interval = setInterval(() => {
+      setRemainingTime(getRemainingTime(deadline));
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [deadline, hasDeadlinePassed]);
 
   const { data: blankVotesData } = useReadContract({
     address: electionAddress,
@@ -96,9 +120,11 @@ export default function Dashboard() {
         {deadline && (
           <p className="text-center text-sm text-gray-700 mt-2">
             🗓️ {hasDeadlinePassed ? (
-              <span className="font-medium text-red-600">Votação encerrada</span>
+              <span className="font-medium text-red-600">
+                Votação encerrada em {formatDeadline(deadline)}
+              </span>
             ) : (
-              <>Termina em: <span className="font-medium">{formatDeadline(deadline)}</span></>
+              <>Termina em {formatDeadline(deadline)} {remainingTime && <>— {remainingTime}</>}</>
             )}
           </p>
         )}
