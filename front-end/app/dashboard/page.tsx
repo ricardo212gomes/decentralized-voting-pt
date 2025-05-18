@@ -109,7 +109,7 @@ export default function Dashboard() {
                         </h3>
                         <button
                           onClick={() => setSelectedCandidate(c)}
-                          className="text-xs text-white bg-green-600 hover:bg-green-700 rounded px-2 py-0.5"
+                          className="text-xs text-white bg-green-600 hover:bg-green-700 rounded cursor-pointer px-2 py-0.5"
                         >
                           Ver proposta
                         </button>
