@@ -16,7 +16,7 @@ import { electionAbi } from '../abi/electionAbi';
 import Loading from '@/components/Loading';
 import { redirect } from 'next/navigation';
 
-const electionAddress = '0xAFfffEB247233ca30aE34C7Ac607f1A2D4228c43';
+const electionAddress = process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS  as `0x${string}`;
 const mockBackendPrivateKey =
   '0x3b514c21ae199477ec4dd1c02415ec3d92e396a3c1314d07256639b24920771e'; // Dev only
 
@@ -33,13 +33,16 @@ export default function Vote() {
   const [hasJustVoted, setHasJustVoted] = useState(false);
   const [selectedCandidate, setSelectedCandidate] = useState<number | null>(null);
 
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
+
+  useEffect(() => {
+    if (status === 'unauthenticated') {
+      redirect('/');
+    }
+  }, [status]);
+
   const email = session?.user?.email;
   const emailHash = email ? hashEmail(email) : null;
-  
-  if (!session) {
-    redirect('/');
-  }
 
   const {
     data: isWhitelisted,
@@ -89,6 +92,7 @@ export default function Vote() {
     if (!email || !emailHash) return;
 
     setIsPending(true);
+    
     try {
       const chainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID!);
       const bundlerUrl = process.env.NEXT_PUBLIC_BUNDLER_URL!;
@@ -136,7 +140,7 @@ export default function Vote() {
 
       await refetchIsWhitelisted();
     } catch (err: any) {
-      setError(err.message || 'Erro ao tentar entrar na whitelist');
+      setError(`Erro ao tentar entrar na whitelist: ${err.message}`);
     } finally {
       setIsPending(false);
     }
@@ -204,8 +208,25 @@ export default function Vote() {
     }
   };
 
-  if (isWhitelisted === undefined || hasVoted === undefined || isPending === undefined) {
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F2F0EC] px-4">
+        <p className="text-center text-red-600 text-lg font-semibold max-w-md">
+          {error}
+        </p>
+      </div>
+    );
+  }
+
+  if (!emailHash || isWhitelisted === undefined || (email && isWhitelisted === false && !isPending)) {
     return <Loading message="A verificar elegibilidade..." />;
+  }
+
+  if (isPending) {
+    if (isWhitelisted === false) {
+      return <Loading message="A registar na whitelist..." />;
+    }
+    return <Loading message="A submeter o seu voto..." />;
   }
 
   return (
@@ -214,19 +235,7 @@ export default function Vote() {
         <h1 className="text-4xl font-bold text-center text-green-800">🇵🇹 Votação Nacional</h1>
 
         <main className="bg-white p-8 rounded-2xl shadow-lg border border-gray-200 space-y-8">
-          {error && (
-            <p className="text-center text-red-600 font-semibold">{error}</p>
-          )}
-
-          {isWhitelisted === false ? (
-            isPending ? (
-              <Loading message="A registar na whitelist..." />
-            ) : (
-              <p className="text-lg text-red-600 text-center">
-                Não está na whitelist. Atualize a página ou tente novamente.
-              </p>
-            )
-          ) : hasJustVoted ? (
+          {hasJustVoted ? (
             <div className="text-center">
               <h2 className="text-2xl font-semibold text-green-600">✅ Voto Submetido!</h2>
               <p className="text-gray-700 mt-2">Obrigado por participar nas eleições.</p>
@@ -252,14 +261,17 @@ export default function Vote() {
                       }`}
                     >
                       <div className="flex items-center gap-4">
-                        <img
-                          src={c.imageURL}
-                          alt={c.name}
-                          className="w-14 h-14 object-cover rounded-full border"
-                        />
+                      <img
+                        src={c.imageURL}
+                        alt={c.name}
+                        className="max-w-[64px] max-h-[64px] object-contain"
+                      />
+
                         <div>
                           <h3 className="text-lg font-bold text-gray-800">{c.name}</h3>
-                          <p className="text-sm text-gray-600">{c.voteCount.toString()} votos</p>
+                          <p className="text-sm text-gray-600">
+                            {c.voteCount.toString()} {c.voteCount === 1n ? 'voto' : 'votos'}
+                          </p>
                         </div>
                       </div>
                     </li>
