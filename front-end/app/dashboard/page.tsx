@@ -51,7 +51,14 @@ export default function Dashboard() {
     abi: electionAbi,
     functionName: 'votingDeadline',
   }) as { data: bigint | undefined };
-  
+
+  const { data: blankVotesData } = useReadContract({
+    address: electionAddress,
+    abi: electionAbi,
+    functionName: 'getBlankVotes',
+  }) as { data: bigint | undefined };
+
+  const blankVotes = blankVotesData ?? 0n;
 
   const totalVotes = (candidates as Candidate[])?.reduce(
     (sum, c) => sum + BigInt(c.voteCount),
@@ -73,7 +80,6 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-[#F2F0EC] px-4 py-10 sm:px-10">
       <div className="max-w-6xl mx-auto space-y-10">
-        {/* Portuguese-Style Header */}
         <h1 className="text-4xl font-bold text-center text-green-800 tracking-tight">
           🇵🇹 Painel da Eleição
         </h1>
@@ -101,7 +107,6 @@ export default function Dashboard() {
                       alt={`${c.name} logo`}
                       className="w-10 h-10 object-contain rounded"
                     />
-
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
                         <h3 className="text-lg font-semibold text-gray-900 truncate">
@@ -137,10 +142,13 @@ export default function Dashboard() {
           <div className="bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
             <h2 className="text-2xl font-semibold mb-6 text-red-700">Distribuição de Votos</h2>
             <VotePieChart
-              data={candidates.map((c: Candidate) => ({
-                name: c.name,
-                value: Number(c.voteCount),
-              }))}
+              data={[
+                ...candidates.map((c: Candidate) => ({
+                  name: c.name,
+                  value: Number(c.voteCount),
+                })),
+                { name: 'Voto em Branco', value: Number(blankVotes) },
+              ]}
             />
           </div>
         </div>
