@@ -32,7 +32,6 @@ export default function Vote() {
   const [isPending, setIsPending] = useState(false);
   const [hasJustVoted, setHasJustVoted] = useState(false);
   const [selectedCandidate, setSelectedCandidate] = useState<bigint | null>(null);
-
   const { data: session, status } = useSession();
 
   useEffect(() => {
@@ -44,6 +43,23 @@ export default function Vote() {
   const email = session?.user?.email;
   const emailHash = email ? hashEmail(email) : null;
 
+  const [hasDeadlinePassed, setHasDeadlinePassed] = useState(false);
+
+  const { data: deadline, refetch: refetchDeadline } = useReadContract({
+    address: electionAddress,
+    abi: electionAbi,
+    functionName: 'deadline',
+    query: { enabled: true }
+  });
+
+  useEffect(() => {
+    if (deadline) {
+      const now = Date.now();
+      const deadlineMs = Number(deadline) * 1000;
+      setHasDeadlinePassed(now > deadlineMs);
+    }
+  }, [deadline]);
+
   const {
     data: isWhitelisted,
     refetch: refetchIsWhitelisted,
@@ -52,7 +68,7 @@ export default function Vote() {
     abi: electionAbi,
     functionName: 'isEmailWhitelisted',
     args: emailHash ? [emailHash] : undefined,
-    query: { enabled: !!emailHash },
+    query: { enabled: !!emailHash && !hasDeadlinePassed }
   });
 
   const { data: candidatesData } = useReadContract({
@@ -69,7 +85,7 @@ export default function Vote() {
     abi: electionAbi,
     functionName: 'hasVoted',
     args: emailHash ? [emailHash] : undefined,
-    query: { enabled: !!emailHash },
+    query: { enabled: !!emailHash && !hasDeadlinePassed }
   });
 
   const candidates = Array.isArray(candidatesData)
@@ -79,10 +95,10 @@ export default function Vote() {
   const BLANK_VOTE_INDEX = MaxUint256;
 
   useEffect(() => {
-    if (email && emailHash && isWhitelisted === false) {
+    if (!hasDeadlinePassed && email && emailHash && isWhitelisted === false) {
       handleWhitelist();
     }
-  }, [email, emailHash, isWhitelisted]);
+  }, [email, emailHash, isWhitelisted, hasDeadlinePassed]);
 
   const mockSignFromBackend = async (emailHash: string, action: string) => {
     const backendWallet = new Wallet(mockBackendPrivateKey);
@@ -149,6 +165,20 @@ export default function Vote() {
   };
 
   const handleVote = async () => {
+    try {
+      const latestDeadline = await refetchDeadline();
+      const deadlineMs = Number(latestDeadline.data) * 1000;
+      const now = Date.now();
+  
+      if (now > deadlineMs) {
+        setHasDeadlinePassed(true);
+        return;
+      }
+    } catch {
+      setError('Erro ao verificar o prazo de votação.');
+      return;
+    }
+  
     if (!email || !emailHash || selectedCandidate === null) {
       setError('Por favor, selecione um candidato e esteja autenticado.');
       return;
@@ -214,6 +244,17 @@ export default function Vote() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F2F0EC] px-4">
         <p className="text-center text-red-600 text-lg font-semibold max-w-md">{error}</p>
+      </div>
+    );
+  }
+
+  if (hasDeadlinePassed) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F2F0EC] px-4">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-gray-700">⏰ As votações estão encerradas.</h2>
+          <p className="text-gray-600 mt-2">Obrigado pela sua visita.</p>
+        </div>
       </div>
     );
   }
@@ -284,7 +325,7 @@ export default function Vote() {
                 <button
                   onClick={() => setSelectedCandidate(BLANK_VOTE_INDEX)}
                   className={`cursor-pointer mt-2 w-full py-2 rounded-md font-medium text-gray-600 border border-gray-300 hover:bg-gray-100 transition-colors ${
-                    selectedCandidate === BLANK_VOTE_INDEX ? 'bg-gray-100 border-gray-400' : 'bg-white'
+                    selectedCandidate === BLANK_VOTE_INDEX ? 'border-green-700 bg-green-100' : 'bg-white border-gray-300'
                   }`}
                   disabled={isPending}
                 >

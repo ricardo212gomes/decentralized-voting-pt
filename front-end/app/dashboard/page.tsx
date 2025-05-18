@@ -8,7 +8,7 @@ import Loading from '@/components/Loading';
 import { redirect } from 'next/navigation';
 import ProposalModal from '@/components/ProposalModal';
 
-const electionAddress = process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS  as `0x${string}`;
+const electionAddress = process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS as `0x${string}`;
 const VotePieChart = dynamic(() => import('@/components/VotePieChart'), { ssr: false });
 
 interface Candidate {
@@ -32,8 +32,9 @@ function formatDeadline(timestamp?: bigint): string {
 
 export default function Dashboard() {
   const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
+  const [hasDeadlinePassed, setHasDeadlinePassed] = useState(false);
   const { data: session, status } = useSession();
-  
+
   useEffect(() => {
     if (status === 'unauthenticated') {
       redirect('/');
@@ -51,6 +52,14 @@ export default function Dashboard() {
     abi: electionAbi,
     functionName: 'votingDeadline',
   }) as { data: bigint | undefined };
+  
+  useEffect(() => {
+    if (deadline) {
+      const now = Date.now();
+      const deadlineMs = Number(deadline) * 1000;
+      setHasDeadlinePassed(now > deadlineMs);
+    }
+  }, [deadline]);
 
   const { data: blankVotesData } = useReadContract({
     address: electionAddress,
@@ -86,10 +95,14 @@ export default function Dashboard() {
 
         {deadline && (
           <p className="text-center text-sm text-gray-700 mt-2">
-            🗓️ Termina em: <span className="font-medium">{formatDeadline(deadline)}</span>
+            🗓️ {hasDeadlinePassed ? (
+              <span className="font-medium text-red-600">Votação encerrada</span>
+            ) : (
+              <>Termina em: <span className="font-medium">{formatDeadline(deadline)}</span></>
+            )}
           </p>
         )}
-        
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Candidate List */}
           <div className="bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
