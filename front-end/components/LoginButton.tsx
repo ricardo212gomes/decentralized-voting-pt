@@ -12,7 +12,7 @@ export default function LoginButton() {
   return (
     <button
       onClick={() => signIn('google')}
-      className="mt-6 px-6 py-3 rounded-lg bg-green-700 hover:bg-green-800 text-white text-lg font-semibold transition shadow-lg"
+      className="mt-6 px-6 py-3 rounded-lg bg-green-700 hover:bg-green-800 text-white text-lg font-semibold transition shadow-lg cursor-pointer"
     >
       Entrar com Google
     </button>

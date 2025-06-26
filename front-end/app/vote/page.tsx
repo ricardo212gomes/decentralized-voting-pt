@@ -234,7 +234,7 @@ export default function Vote() {
       await refetchHasVoted?.();
       setHasJustVoted(true);
     } catch (err: any) {
-      setError(err.message || 'Erro ao tentar votar');
+      setError('Erro ao tentar votar');
     } finally {
       setIsPending(false);
     }
