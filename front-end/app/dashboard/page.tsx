@@ -8,7 +8,7 @@ import Loading from '@/components/Loading';
 import { redirect } from 'next/navigation';
 import ProposalModal from '@/components/ProposalModal';
 
-const electionAddress = process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS  as `0x${string}`;
+const electionAddress = process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS as `0x${string}`;
 const VotePieChart = dynamic(() => import('@/components/VotePieChart'), { ssr: false });
 
 interface Candidate {
@@ -30,10 +30,24 @@ function formatDeadline(timestamp?: bigint): string {
   });
 }
 
+// New helper to get HH:MM:SS remaining
+function getRemainingTime(deadline?: bigint): string {
+  if (!deadline) return '';
+  const ms = Number(deadline) * 1000 - Date.now();
+  if (ms <= 0) return '00:00:00';
+
+  const hours = Math.floor(ms / (1000 * 60 * 60));
+  const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((ms % (1000 * 60)) / 1000);
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
 export default function Dashboard() {
   const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
+  const [hasDeadlinePassed, setHasDeadlinePassed] = useState(false);
+  const [remainingTime, setRemainingTime] = useState('');
   const { data: session, status } = useSession();
-  
+
   useEffect(() => {
     if (status === 'unauthenticated') {
       redirect('/');
@@ -52,6 +66,32 @@ export default function Dashboard() {
     functionName: 'votingDeadline',
   }) as { data: bigint | undefined };
   
+  useEffect(() => {
+    if (deadline) {
+      const now = Date.now();
+      const deadlineMs = Number(deadline) * 1000;
+      setHasDeadlinePassed(now > deadlineMs);
+    }
+  }, [deadline]);
+
+  // Live countdown effect
+  useEffect(() => {
+    if (!deadline || hasDeadlinePassed) return;
+
+    const interval = setInterval(() => {
+      setRemainingTime(getRemainingTime(deadline));
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [deadline, hasDeadlinePassed]);
+
+  const { data: blankVotesData } = useReadContract({
+    address: electionAddress,
+    abi: electionAbi,
+    functionName: 'getBlankVotes',
+  }) as { data: bigint | undefined };
+
+  const blankVotes = blankVotesData ?? 0n;
 
   const totalVotes = (candidates as Candidate[])?.reduce(
     (sum, c) => sum + BigInt(c.voteCount),
@@ -73,17 +113,22 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-[#F2F0EC] px-4 py-10 sm:px-10">
       <div className="max-w-6xl mx-auto space-y-10">
-        {/* Portuguese-Style Header */}
         <h1 className="text-4xl font-bold text-center text-green-800 tracking-tight">
           🇵🇹 Painel da Eleição
         </h1>
 
         {deadline && (
           <p className="text-center text-sm text-gray-700 mt-2">
-            🗓️ Termina em: <span className="font-medium">{formatDeadline(deadline)}</span>
+            🗓️ {hasDeadlinePassed ? (
+              <span className="font-medium text-red-600">
+                Votação encerrada em {formatDeadline(deadline)}
+              </span>
+            ) : (
+              <>Termina em {formatDeadline(deadline)} {remainingTime && <>— {remainingTime}</>}</>
+            )}
           </p>
         )}
-        
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Candidate List */}
           <div className="bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
@@ -101,7 +146,6 @@ export default function Dashboard() {
                       alt={`${c.name} logo`}
                       className="w-10 h-10 object-contain rounded"
                     />
-
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
                         <h3 className="text-lg font-semibold text-gray-900 truncate">
@@ -137,10 +181,13 @@ export default function Dashboard() {
           <div className="bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
             <h2 className="text-2xl font-semibold mb-6 text-red-700">Distribuição de Votos</h2>
             <VotePieChart
-              data={candidates.map((c: Candidate) => ({
-                name: c.name,
-                value: Number(c.voteCount),
-              }))}
+              data={[
+                ...candidates.map((c: Candidate) => ({
+                  name: c.name,
+                  value: Number(c.voteCount),
+                })),
+                { name: 'Voto em Branco', value: Number(blankVotes) },
+              ]}
             />
           </div>
         </div>

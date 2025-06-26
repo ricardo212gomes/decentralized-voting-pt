@@ -14,7 +14,7 @@ contract Election {
     mapping(bytes32 => bool) public hasVoted;
 
     Candidate[] private candidates;
-    
+    uint256 public blankVoteCount;
     uint256 public immutable votingDeadline;
 
     constructor(address _backendSigner) {
@@ -90,13 +90,20 @@ contract Election {
     }
 
     // Vote only if email is whitelisted and hasn't voted before
+    // candidateIndex == type(uint256).max means blank vote
     function vote(bytes32 emailHash, uint256 candidateIndex) public {
         require(block.timestamp <= votingDeadline, "Voting period has ended");
         require(isWhitelisted[emailHash], "Not whitelisted");
         require(!hasVoted[emailHash], "Already voted");
-        require(candidateIndex < candidates.length, "Invalid candidate index");
 
-        candidates[candidateIndex].voteCount += 1;
+        if (candidateIndex == type(uint256).max) {
+            blankVoteCount += 1;
+        } else {
+            require(candidateIndex < candidates.length, "Invalid candidate index");
+
+            candidates[candidateIndex].voteCount += 1;
+        }
+
         hasVoted[emailHash] = true;
     }
 
@@ -106,6 +113,10 @@ contract Election {
 
     function canVote(bytes32 emailHash) public view returns (bool) {
         return isWhitelisted[emailHash] && !hasVoted[emailHash];
+    }
+
+    function getBlankVotes() external view returns (uint256) {
+        return blankVoteCount;
     }
 
     // ============ Helper methods for ECDSA ============
