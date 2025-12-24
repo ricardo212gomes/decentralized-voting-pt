@@ -1,11 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useSession } from 'next-auth/react';
 import { useReadContract } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
 import dynamic from 'next/dynamic';
 import Loading from '@/components/Loading';
-import { redirect } from 'next/navigation';
 import ProposalModal from '@/components/ProposalModal';
 
 const electionAddress = process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS as `0x${string}`;
@@ -46,13 +44,6 @@ export default function Dashboard() {
   const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
   const [hasDeadlinePassed, setHasDeadlinePassed] = useState(false);
   const [remainingTime, setRemainingTime] = useState('');
-  const { data: session, status } = useSession();
-
-  useEffect(() => {
-    if (status === 'unauthenticated') {
-      redirect('/');
-    }
-  }, [status]);
 
   const { data: candidates, isLoading } = useReadContract({
     address: electionAddress,

@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useSession } from 'next-auth/react';
 import {
   Simple7702Account,
   getFunctionSelector,
@@ -14,7 +13,6 @@ import { hashEmail } from '@/lib/hash';
 import { useReadContract } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
 import Loading from '@/components/Loading';
-import { redirect } from 'next/navigation';
 
 const electionAddress = process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS as `0x${string}`;
 const mockBackendPrivateKey =
@@ -32,15 +30,8 @@ export default function Vote() {
   const [isPending, setIsPending] = useState(false);
   const [hasJustVoted, setHasJustVoted] = useState(false);
   const [selectedCandidate, setSelectedCandidate] = useState<bigint | null>(null);
-  const { data: session, status } = useSession();
 
-  useEffect(() => {
-    if (status === 'unauthenticated') {
-      redirect('/');
-    }
-  }, [status]);
-
-  const email = session?.user?.email;
+  const email = 'test@example.com'; // Replace with NIF???
   const emailHash = email ? hashEmail(email) : null;
 
   const [hasDeadlinePassed, setHasDeadlinePassed] = useState(false);
