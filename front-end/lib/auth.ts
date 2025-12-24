@@ -13,34 +13,23 @@ export const authOptions: NextAuthOptions = {
       id: "amagov",
       name: "Autenticação.gov",
       type: "oauth",
-
+      wellKnown: `${process.env.CMD_ISSUER}/.well-known/openid-configuration`,
       authorization: {
-        url: "https://preprod.autenticacao.gov.pt/OAuth/AskAuthorization",
         params: {
-          response_type: "code",
           scope: "openid profile email",
         },
       },
-
-      token: {
-        url: "https://preprod.autenticacao.gov.pt/OAuth/AccessToken",
-      },
-
-      userinfo: {
-        url: "https://preprod.autenticacao.gov.pt/OAuth/UserInfo",
-      },
+      idToken: true,
+      checks: ["pkce", "state"],
 
       clientId: process.env.CMD_CLIENT_ID!,
       clientSecret: process.env.CMD_CLIENT_SECRET!,
 
-      checks: ["pkce", "state"],
-      idToken: true,
-
       profile(profile) {
         return {
-          id: profile.sub ?? profile.id,
-          name: profile.name ?? `${profile.given_name ?? ""} ${profile.family_name ?? ""}`.trim(),
-          email: profile.email ?? null,
+          id: profile.sub,
+          name: profile.name ?? `${profile.given_name ?? ""} ${profile.family_name ?? ""}`,
+          email: profile.email,
           image: null,
         };
       },
