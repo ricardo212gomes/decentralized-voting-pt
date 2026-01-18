@@ -7,6 +7,7 @@ export default function AmaCallbackPage() {
   const router = useRouter();
 
   useEffect(() => {
+    console.log('[AmaCallbackPage] useEffect iniciado');
     const hash = window.location.hash.substring(1);
     const params = new URLSearchParams(hash);
 
