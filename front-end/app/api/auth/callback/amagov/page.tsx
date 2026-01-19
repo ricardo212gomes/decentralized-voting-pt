@@ -14,11 +14,15 @@ export default function AmaCallbackPage() {
     const accessToken = params.get('access_token');
     const refreshToken = params.get('refresh_token');
     const expiresIn = params.get('expires_in');
+    console.log('[AmaCallbackPage] accessToken:', accessToken);
+    
 
     if (!accessToken) {
       router.replace('/login?error=ama_no_token');
       return;
     }
+    console.log('[AmaCallbackPage] Enviando tokens para o backend');
+    
 
     // Enviar tokens para o backend criar sessão
     fetch('/api/auth/ama/session', {
@@ -31,6 +35,8 @@ export default function AmaCallbackPage() {
       }),
     })
       .then((res) => {
+        console.log("ok");
+        
         if (!res.ok) throw new Error('session_failed');
         router.replace('/dashboard');
       })

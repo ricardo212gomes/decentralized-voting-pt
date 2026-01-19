@@ -11,10 +11,14 @@ type AmaCitizenData = {
 export async function POST(req: Request) {
   const { accessToken, refreshToken, expiresIn } = await req.json();
 
+  console.log('[AMA Session] Received tokens:', { accessToken, refreshToken, expiresIn });
+
   if (!accessToken) {
     return NextResponse.json({ error: 'no_token' }, { status: 400 });
   }
 
+  console.log('[AMA Session] Fetching citizen attributes from AMA');
+  
   // 1️⃣ Chamada à AMA para obter atributos
   let citizen: AmaCitizenData = {};
 
@@ -29,6 +33,12 @@ export async function POST(req: Request) {
     );
 
     if (amaRes.ok) {
+      console.log('AMA status:', amaRes.status);
+      console.log('AMA content-type:', amaRes.headers.get('content-type'));
+
+      const raw = await amaRes.text();
+      console.log('AMA RAW RESPONSE:', raw);
+
       const data = await amaRes.json();
 
       citizen = {
@@ -47,6 +57,8 @@ export async function POST(req: Request) {
     console.error('AMA attribute fetch failed:', err);
   }
 
+  console.log('[AMA Session] Citizen data obtained:', citizen);
+  
   // 2️⃣ Calcular idade (opcional)
   let idade: number | null = null;
   if (citizen.dataNascimento) {
