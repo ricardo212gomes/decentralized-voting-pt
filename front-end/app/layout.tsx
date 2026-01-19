@@ -31,7 +31,7 @@ export default async function RootLayout({
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <Providers>
-          {session && <NavBar />}
+          {session && <NavBar session={session} />}
           {children}
         </Providers>
       </body>

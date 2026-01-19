@@ -1,16 +1,51 @@
+import { cookies } from 'next/headers';
+import { getServerSession } from 'next-auth';
 
-import { getServerSession } from "next-auth";
-import { NextAuthOptions } from "next-auth";
-import GoogleProvider from "next-auth/providers/google";
+export type AppSession =
+  | {
+      provider: 'amagov';
+      user: {
+        nome?: string;
+        nif?: string;
+        nic?: string;
+        idade?: number | null;
+      };
+      expiresAt: number;
+    }
+  | {
+      provider: 'google';
+      user: {
+        name?: string | null;
+        email?: string | null;
+        image?: string | null;
+      };
+    }
+  | null;
 
-export const authOptions: NextAuthOptions = {
-  providers: [
-    GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-    }),
-  ],
-};
+export async function getSession(): Promise<AppSession> {
+  /* -------------------------------------------------
+     1️⃣ AMA session (cookie-based)
+  ------------------------------------------------- */
+  const cookieStore = await cookies();
+  const amaCookie = cookieStore.get('ama_session');
 
+  if (amaCookie) {
+    try {
+      const decoded = JSON.parse(
+        Buffer.from(amaCookie.value, 'base64').toString()
+      );
 
-export const getSession = () => getServerSession(authOptions);
+      if (decoded.expiresAt > Date.now()) {
+        return {
+          provider: 'amagov',
+          user: decoded.citizen,
+          expiresAt: decoded.expiresAt,
+        };
+      }
+    } catch {
+      // ignore invalid cookie
+    }
+  }
+
+  return null;
+}
