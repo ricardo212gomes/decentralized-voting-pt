@@ -1,6 +1,6 @@
 // app/page.tsx
 import { AmaLoginButton } from '@/components/AmaLoginButton';
-import LoginButton from '@/components/LoginButton';
+import LocalLoginButton from '@/components/LocalLoginButton';
 
 export default function HomePage() {
   return (
@@ -16,7 +16,7 @@ export default function HomePage() {
           <span className="text-yellow-600 font-medium"> segurança</span> e
           <span className="text-green-700 font-medium"> descentralização</span>.
         </p>
-        <LoginButton />
+        <LocalLoginButton />
         <AmaLoginButton />
       </div>
     </main>
