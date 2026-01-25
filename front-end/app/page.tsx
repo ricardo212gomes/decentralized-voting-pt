@@ -1,14 +1,24 @@
-// app/page.tsx
+import { redirect } from 'next/navigation';
+import { getSession } from '@/lib/auth';
 import { AmaLoginButton } from '@/components/AmaLoginButton';
 import LocalLoginButton from '@/components/LocalLoginButton';
 
-export default function HomePage() {
+export const dynamic = 'force-dynamic';
+
+export default async function HomePage() {
+  const session = await getSession();
+
+  if (session) {
+    redirect('/dashboard');
+  }
+
   return (
     <main className="flex flex-col items-center justify-center min-h-screen bg-[#F2F0EC] px-4 text-center animate-fade-in">
       <div className="max-w-xl space-y-6">
         <h1 className="text-4xl sm:text-5xl font-extrabold text-green-900">
           🇵🇹 Voto Livre
         </h1>
+
         <p className="text-gray-700 text-lg sm:text-xl">
           Esta é uma plataforma de voto inovadora. <br />
           Aqui, os votos são registados diretamente <strong>na blockchain</strong>,
@@ -16,6 +26,7 @@ export default function HomePage() {
           <span className="text-yellow-600 font-medium"> segurança</span> e
           <span className="text-green-700 font-medium"> descentralização</span>.
         </p>
+
         <LocalLoginButton />
         <AmaLoginButton />
       </div>
