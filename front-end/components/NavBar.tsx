@@ -13,10 +13,7 @@ export function NavBar({ session }: { session: AppSession }) {
       pathname === path ? 'font-semibold text-yellow-300' : 'text-gray-200'
     }`;
 
-  const userLabel =
-    session?.provider === 'amagov'
-      ? session.user.nome ?? 'Cidadão'
-      : session?.user.name ?? session?.user.email ?? 'Utilizador';
+  const userLabel = session?.user.nome;
 
   async function logout() {
     await fetch('/api/auth/logout', { method: 'POST' });
