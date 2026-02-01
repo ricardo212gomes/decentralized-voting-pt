@@ -1,16 +1,26 @@
 import { cookies } from 'next/headers';
+import { getServerSession } from 'next-auth';
 
 export type AppSession =
-  {
-    provider: 'amagov';
-    user: {
-      nome?: string;
-      nif?: string;
-      nic?: string;
-      idade?: number | null;
-    };
-    expiresAt: number;
-  } | null;
+  | {
+      provider: 'amagov';
+      user: {
+        nome?: string;
+        nif?: string;
+        nic?: string;
+        idade?: number | null;
+      };
+      expiresAt: number;
+    }
+  | {
+      provider: 'google';
+      user: {
+        name?: string | null;
+        email?: string | null;
+        image?: string | null;
+      };
+    }
+  | null;
 
 export async function getSession(): Promise<AppSession> {
   /* -------------------------------------------------
