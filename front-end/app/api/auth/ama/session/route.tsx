@@ -16,6 +16,9 @@ const AMA_ATTRIBUTES = [
   'http://interop.gov.pt/MDC/Cidadao/NIF',
   'http://interop.gov.pt/MDC/Cidadao/NIC',
   'http://interop.gov.pt/MDC/Cidadao/DataNascimento',
+  // 'http://interop.gov.pt/MDC/Cidadao/Distrito',
+  // 'http://interop.gov.pt/MDC/Cidadao/Concelho',
+  // 'http://interop.gov.pt/MDC/Cidadao/Freguesia',
 ];
 
 export async function POST(req: Request) {
