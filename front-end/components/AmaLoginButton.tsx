@@ -20,10 +20,10 @@ export function AmaLoginButton() {
       'http://interop.gov.pt/MDC/Cidadao/NomeProprio ' +
         'http://interop.gov.pt/MDC/Cidadao/NIC ' +
         'http://interop.gov.pt/MDC/Cidadao/DataNascimento ' +
-        'http://interop.gov.pt/MDC/Cidadao/NIF'
-        // 'http://interop.gov.pt/MDC/Cidadao/Distrito' +
-        // 'http://interop.gov.pt/MDC/Cidadao/Concelho' +
-        // 'http://interop.gov.pt/MDC/Cidadao/Freguesia'
+        'http://interop.gov.pt/MDC/Cidadao/NIF' +
+        'http://interop.gov.pt/MDC/Cidadao/Distrito' +
+        'http://interop.gov.pt/MDC/Cidadao/Concelho' +
+        'http://interop.gov.pt/MDC/Cidadao/Freguesia'
     );
 
   return (
