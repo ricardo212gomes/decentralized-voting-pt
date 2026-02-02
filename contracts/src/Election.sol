@@ -20,8 +20,8 @@ contract Election {
     constructor(address _backendSigner) {
         backendSigner = _backendSigner;
 
-        // Set deadline: June 24, 2025 23:59:59 UTC = 1750819199
-        votingDeadline = 1750819199;
+        // Set deadline: June 24, 2026 23:59:59 UTC = 1782345599
+        votingDeadline = 1782345599;
 
         // Fixed candidates with detailed proposals and real logo URLs
         candidates.push(Candidate(
