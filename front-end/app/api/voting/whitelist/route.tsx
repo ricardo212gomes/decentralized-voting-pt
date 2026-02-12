@@ -1,0 +1,115 @@
+// app/api/voting/whitelist/route.ts
+import { NextRequest, NextResponse } from 'next/server';
+import {
+  Simple7702Account,
+  getFunctionSelector,
+  createCallData,
+  createAndSignEip7702DelegationAuthorization,
+  CandidePaymaster,
+} from 'abstractionkit';
+import { getDelegatorForSession } from '@/lib/identity';
+import { hashEmail } from '@/lib/hash';
+import {
+  Wallet,
+  keccak256,
+  solidityPacked,
+  toBeArray,
+} from 'ethers';
+
+const electionAddress =
+  process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS as `0x${string}`;
+
+const backendPrivateKey = process.env.WHITELIST_SIGNER_PRIVATE_KEY!;
+
+export async function POST(req: NextRequest) {
+  try {
+    const { email, nif } = await req.json();
+
+    if (!email || !nif) {
+      return NextResponse.json(
+        { error: 'Missing parameters' },
+        { status: 400 }
+      );
+    }
+
+    // ---------------- Config ----------------
+    const chainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID!);
+    const bundlerUrl = process.env.NEXT_PUBLIC_BUNDLER_URL!;
+    const rpcUrl = process.env.NEXT_PUBLIC_JSON_RPC_NODE_PROVIDER!;
+    const paymasterUrl = process.env.NEXT_PUBLIC_PAYMASTER_URL!;
+
+    // ---------------- Identity ----------------
+    const emailHash = hashEmail(email);
+    const delegator = getDelegatorForSession(nif);
+    const smartAccount = new Simple7702Account(delegator.address);
+
+    // ---------------- Backend signature (REQUIRED) ----------------
+    const backendWallet = new Wallet(backendPrivateKey);
+
+    const messageHash = keccak256(
+      solidityPacked(['bytes32', 'string'], [emailHash, 'whitelist'])
+    );
+
+    const backendSignature = await backendWallet.signMessage(
+      toBeArray(messageHash)
+    );
+
+    // ---------------- Call data ----------------
+    const callData = createCallData(
+      getFunctionSelector('addToWhitelist(bytes32,bytes)'),
+      ['bytes32', 'bytes'],
+      [emailHash, backendSignature],
+    );
+
+    // ---------------- UserOp ----------------
+    const userOp = await smartAccount.createUserOperation(
+      [{ to: electionAddress, value: 0n, data: callData }],
+      rpcUrl,
+      bundlerUrl,
+      { eip7702Auth: { chainId } },
+    );
+
+    // ---------------- EIP-7702 ----------------
+    userOp.eip7702Auth = createAndSignEip7702DelegationAuthorization(
+      chainId,
+      userOp.eip7702Auth.address,
+      BigInt(userOp.eip7702Auth.nonce),
+      delegator.privateKey,
+    );
+
+    // ---------------- Paymaster ----------------
+    const paymaster = new CandidePaymaster(paymasterUrl);
+    const [sponsored] =
+      await paymaster.createSponsorPaymasterUserOperation(
+        userOp,
+        bundlerUrl,
+      );
+
+    // ---------------- Final signature ----------------
+    sponsored.signature = smartAccount.signUserOperation(
+      sponsored,
+      delegator.privateKey,
+      chainId,
+    );
+
+    // ---------------- Send ----------------
+    const receipt =
+      await (await smartAccount.sendUserOperation(
+        sponsored,
+        bundlerUrl,
+      )).included();
+
+    if (!receipt.success) {
+      throw new Error('UserOperation failed');
+    }
+
+    return NextResponse.json({ success: true });
+
+  } catch (err) {
+    console.error('❌ WHITELIST ERROR', err);
+    return NextResponse.json(
+      { error: 'Failed to add to whitelist' },
+      { status: 500 },
+    );
+  }
+}
