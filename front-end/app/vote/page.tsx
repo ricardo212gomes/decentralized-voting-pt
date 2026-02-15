@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { MaxUint256 } from 'ethers';
-import { hashEmail } from '@/lib/hash';
+import { hashNif } from '@/lib/hash';
 import { useReadContract } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
 import Loading from '@/components/Loading';
@@ -23,7 +23,7 @@ export default function Vote({ session }: { session: AppSession }) {
 
   const nifHash = useMemo(() => {
     if (!nif) return null;
-    return hashEmail(nif); // podes renomear para hashNif depois
+    return hashNif(nif); // podes renomear para hashNif depois
   }, [nif]);
 
   const [error, setError] = useState<string | null>(null);

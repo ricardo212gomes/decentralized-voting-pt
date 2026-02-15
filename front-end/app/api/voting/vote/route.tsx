@@ -7,7 +7,7 @@ import {
   CandidePaymaster,
 } from 'abstractionkit'
 import { Wallet, keccak256, solidityPacked, toBeArray } from 'ethers'
-import { hashEmail } from '@/lib/hash'
+import { hashNif } from '@/lib/hash'
 import { getDelegatorForSession } from '@/lib/identity'
 
 const electionAddress =
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     const paymasterUrl = process.env.NEXT_PUBLIC_PAYMASTER_URL!
 
     // ---------------- Identity ----------------
-    const nifHash = hashEmail(nif)
+    const nifHash = hashNif(nif)
     const delegator = getDelegatorForSession(nif)
     const smartAccount = new Simple7702Account(delegator.address)
 
