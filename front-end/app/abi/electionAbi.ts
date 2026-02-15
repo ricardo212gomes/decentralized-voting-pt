@@ -6,16 +6,6 @@ export const electionAbi = [
   },
   {
     type: "function",
-    name: "addToWhitelist",
-    inputs: [
-      { name: "emailHash", type: "bytes32", internalType: "bytes32" },
-      { name: "backendSig", type: "bytes", internalType: "bytes" },
-    ],
-    outputs: [],
-    stateMutability: "nonpayable",
-  },
-  {
-    type: "function",
     name: "backendSigner",
     inputs: [],
     outputs: [{ name: "", type: "address", internalType: "address" }],
@@ -23,9 +13,9 @@ export const electionAbi = [
   },
   {
     type: "function",
-    name: "canVote",
-    inputs: [{ name: "emailHash", type: "bytes32", internalType: "bytes32" }],
-    outputs: [{ name: "", type: "bool", internalType: "bool" }],
+    name: "deadline",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
     stateMutability: "view",
   },
   {
@@ -37,16 +27,16 @@ export const electionAbi = [
   },
   {
     type: "function",
-    name: "isEmailWhitelisted",
-    inputs: [{ name: "emailHash", type: "bytes32", internalType: "bytes32" }],
+    name: "canVote",
+    inputs: [{ name: "nifHash", type: "bytes32", internalType: "bytes32" }],
     outputs: [{ name: "", type: "bool", internalType: "bool" }],
     stateMutability: "view",
   },
   {
     type: "function",
-    name: "isWhitelisted",
-    inputs: [{ name: "", type: "bytes32", internalType: "bytes32" }],
-    outputs: [{ name: "", type: "bool", internalType: "bool" }],
+    name: "getBlankVotes",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
     stateMutability: "view",
   },
   {
@@ -72,24 +62,20 @@ export const electionAbi = [
     type: "function",
     name: "vote",
     inputs: [
-      { name: "emailHash", type: "bytes32", internalType: "bytes32" },
+      { name: "nifHash", type: "bytes32", internalType: "bytes32" },
       { name: "candidateIndex", type: "uint256", internalType: "uint256" },
+      { name: "backendSig", type: "bytes", internalType: "bytes" },
     ],
     outputs: [],
     stateMutability: "nonpayable",
   },
   {
-    type: "function",
-    name: "votingDeadline",
-    inputs: [],
-    outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
-    stateMutability: "view",
-  },
-  {
-    type: "function",
-    name: "getBlankVotes",
-    inputs: [],
-    outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
-    stateMutability: "view",
+    type: "event",
+    name: "Voted",
+    inputs: [
+      { name: "nifHash", type: "bytes32", indexed: true, internalType: "bytes32" },
+      { name: "candidateIndex", type: "uint256", indexed: true, internalType: "uint256" },
+    ],
+    anonymous: false,
   },
 ];

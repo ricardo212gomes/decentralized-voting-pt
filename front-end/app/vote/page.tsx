@@ -19,20 +19,14 @@ interface Candidate {
 }
 
 export default function Vote({ session }: { session: AppSession }) {
-  /* ---------------- Derived session data ---------------- */
-
-  const email = 'ricardo212dev54@gmail.com'
   const nif = session?.user?.nif ?? null;
 
-  const emailHash = useMemo(() => {
-    if (!email) return null;
-    return hashEmail(email);
-  }, [email]);
-
-  /* ---------------- Local state ---------------- */
+  const nifHash = useMemo(() => {
+    if (!nif) return null;
+    return hashEmail(nif); // podes renomear para hashNif depois
+  }, [nif]);
 
   const [error, setError] = useState<string | null>(null);
-  const [isWhitelisting, setIsWhitelisting] = useState(false);
   const [isVoting, setIsVoting] = useState(false);
   const [hasJustVoted, setHasJustVoted] = useState(false);
   const [selectedCandidate, setSelectedCandidate] =
@@ -41,33 +35,20 @@ export default function Vote({ session }: { session: AppSession }) {
   const [hasDeadlinePassed, setHasDeadlinePassed] = useState(false);
   const [isDeadlineLoaded, setIsDeadlineLoaded] = useState(false);
 
-  /* ---------------- Contract Reads ---------------- */
+  /* ---------------- Reads ---------------- */
 
   const { data: deadline } = useReadContract({
     address: electionAddress,
     abi: electionAbi,
-    functionName: 'votingDeadline',
+    functionName: 'deadline',
   });
 
-  const { data: isWhitelisted, refetch: refetchIsWhitelisted } =
-    useReadContract({
-      address: electionAddress,
-      abi: electionAbi,
-      functionName: 'isEmailWhitelisted',
-      args: emailHash ? [emailHash] : undefined,
-      query: {
-        enabled: !!emailHash && isDeadlineLoaded && !hasDeadlinePassed,
-      },
-    });
-
-  const { data: hasVoted, refetch: refetchHasVoted } = useReadContract({
+  const { data: canVote, refetch: refetchCanVote } = useReadContract({
     address: electionAddress,
     abi: electionAbi,
-    functionName: 'hasVoted',
-    args: emailHash ? [emailHash] : undefined,
-    query: {
-      enabled: !!emailHash && isDeadlineLoaded && !hasDeadlinePassed,
-    },
+    functionName: 'canVote',
+    args: nifHash ? [nifHash] : undefined,
+    query: { enabled: !!nifHash && isDeadlineLoaded },
   });
 
   const { data: candidatesData } = useReadContract({
@@ -80,7 +61,7 @@ export default function Vote({ session }: { session: AppSession }) {
     ? (candidatesData as Candidate[])
     : [];
 
-  /* ---------------- Deadline Logic ---------------- */
+  /* ---------------- Deadline ---------------- */
 
   useEffect(() => {
     if (!deadline) return;
@@ -92,60 +73,11 @@ export default function Vote({ session }: { session: AppSession }) {
     setIsDeadlineLoaded(true);
   }, [deadline]);
 
-  /* ---------------- Auto-whitelist ---------------- */
-
-  useEffect(() => {
-    if (
-      isDeadlineLoaded &&
-      !hasDeadlinePassed &&
-      email &&
-      emailHash &&
-      isWhitelisted === false
-    ) {
-      handleWhitelist();
-    }
-  }, [email, emailHash, isWhitelisted, hasDeadlinePassed, isDeadlineLoaded]);
-
-  /* ---------------- Whitelist ---------------- */
-
-  const handleWhitelist = async () => {
-    if (!email || !nif) {
-      setError('Sessão inválida.');
-      return;
-    }
-
-    setError(null);
-    setIsWhitelisting(true);
-
-    try {
-      const res = await fetch('/api/voting/whitelist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, nif }),
-      });
-
-      if (!res.ok) {
-        throw new Error('Whitelist request failed');
-      }
-
-      await refetchIsWhitelisted();
-    } catch (err) {
-      setError('Erro ao tentar entrar na whitelist.');
-    } finally {
-      setIsWhitelisting(false);
-    }
-  };
-
   /* ---------------- Vote ---------------- */
 
   const handleVote = async () => {
-    if (!email || !nif) {
-      setError('Sessão inválida.');
-      return;
-    }
-
-    if (selectedCandidate === null) {
-      setError('Selecione um candidato.');
+    if (!nif || selectedCandidate === null) {
+      setError('Dados inválidos.');
       return;
     }
 
@@ -157,17 +89,14 @@ export default function Vote({ session }: { session: AppSession }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email,
           nif,
           candidate: selectedCandidate.toString(),
         }),
       });
 
-      if (!res.ok) {
-        throw new Error('Vote failed');
-      }
+      if (!res.ok) throw new Error();
 
-      await refetchHasVoted();
+      await refetchCanVote();
       setHasJustVoted(true);
     } catch {
       setError('Erro ao submeter o voto.');
@@ -176,35 +105,22 @@ export default function Vote({ session }: { session: AppSession }) {
     }
   };
 
-  /* ---------------- Render Gates ---------------- */
+  /* ---------------- Gates ---------------- */
 
-  if (!email || !nif) {
-    return <Loading message="Sessão inválida..." />;
-  }
-
-  if (!isDeadlineLoaded) {
-    return <Loading message="A carregar dados da eleição..." />;
-  }
+  if (!nif) return <Loading message="Sessão inválida..." />;
+  if (!isDeadlineLoaded) return <Loading message="A carregar eleição..." />;
 
   if (hasDeadlinePassed) {
     return (
       <CenteredMessage
         title="⏰ As votações estão encerradas."
-        subtitle="Obrigado pela sua participação."
+        subtitle="Obrigado pela participação."
       />
     );
   }
 
-  if (
-    !emailHash ||
-    isWhitelisted === undefined ||
-    (isWhitelisted === false && !isWhitelisting)
-  ) {
-    return <Loading message="A verificar elegibilidade..." />;
-  }
-
-  if (isWhitelisting) {
-    return <Loading message="A registar na whitelist..." />;
+  if (canVote === undefined) {
+    return <Loading message="A verificar estado..." />;
   }
 
   if (isVoting) {
@@ -230,9 +146,9 @@ export default function Vote({ session }: { session: AppSession }) {
           {hasJustVoted ? (
             <CenteredMessage
               title="✅ Voto Submetido!"
-              subtitle="Obrigado por participar nas eleições."
+              subtitle="Obrigado por participar."
             />
-          ) : hasVoted ? (
+          ) : !canVote ? (
             <p className="text-lg text-green-700 font-semibold text-center">
               Já votou. Obrigado!
             </p>
@@ -246,7 +162,6 @@ export default function Vote({ session }: { session: AppSession }) {
 
               <button
                 onClick={() => setSelectedCandidate(MaxUint256)}
-                disabled={isVoting}
                 className="w-full py-2 rounded-md font-medium text-gray-600 border border-gray-300 hover:bg-gray-100"
               >
                 Votar em Branco
@@ -255,7 +170,7 @@ export default function Vote({ session }: { session: AppSession }) {
               <div className="text-center">
                 <button
                   onClick={handleVote}
-                  disabled={selectedCandidate === null || isVoting}
+                  disabled={selectedCandidate === null}
                   className="bg-green-700 hover:bg-green-800 text-white font-semibold px-8 py-3 rounded-lg shadow-md disabled:opacity-50"
                 >
                   Submeter Voto

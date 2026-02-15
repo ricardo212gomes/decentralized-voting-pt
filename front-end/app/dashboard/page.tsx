@@ -72,7 +72,7 @@ export default function Dashboard() {
   const { data: deadline } = useReadContract({
     address: electionAddress,
     abi: electionAbi,
-    functionName: 'votingDeadline',
+    functionName: 'deadline',
   }) as { data?: bigint };
 
   const { data: blankVotesRaw } = useReadContract({
