@@ -23,7 +23,7 @@ export default function Vote({ session }: { session: AppSession }) {
 
   const nifHash = useMemo(() => {
     if (!nif) return null;
-    return hashNif(nif); // podes renomear para hashNif depois
+    return hashNif(nif);
   }, [nif]);
 
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +85,7 @@ export default function Vote({ session }: { session: AppSession }) {
     setIsVoting(true);
 
     try {
-      const res = await fetch('/api/voting/vote', {
+      const res = await fetch('/api/vote', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
