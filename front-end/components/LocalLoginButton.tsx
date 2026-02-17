@@ -2,18 +2,9 @@
 
 import { useState } from 'react';
 import LocalLoginModal from './LocalLoginModal';
-import { redirect } from 'next/navigation';
-import { useSession } from 'next-auth/react';
 
 export default function LocalLoginButton() {
-  const { data: session, status } = useSession();
   const [open, setOpen] = useState(false);
-
-  if (status === 'loading') {
-    return <p className="text-gray-600">A carregar…</p>;
-  }
-
-  if (session) redirect('/dashboard');
 
   return (
     <>

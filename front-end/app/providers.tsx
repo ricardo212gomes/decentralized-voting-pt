@@ -1,7 +1,6 @@
 'use client';
 
 import { ReactNode } from 'react';
-import { SessionProvider } from 'next-auth/react';
 import { WagmiProvider } from 'wagmi';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 import { sepolia } from 'wagmi/chains';
@@ -18,12 +17,10 @@ const config = createConfig({
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <SessionProvider>
       <WagmiProvider config={config}>
         <QueryClientProvider client={queryClient}>
           {children}
         </QueryClientProvider>
       </WagmiProvider>
-    </SessionProvider>
   );
 }
