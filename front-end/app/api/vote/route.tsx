@@ -18,7 +18,29 @@ const backendPrivateKey = process.env.WHITELIST_SIGNER_PRIVATE_KEY!;
 
 export async function POST(req: NextRequest) {
   try {
+    // ---------------- Session ----------------
     const session = await requireSession();
+
+    // ---------------- Age validation ----------------
+    const birthDate = new Date(session.user.dataNascimento);
+    const today = new Date();
+
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+
+    if (
+      monthDiff < 0 ||
+      (monthDiff === 0 && today.getDate() < birthDate.getDate())
+    ) {
+      age--;
+    }
+
+    if (age < 18) {
+      return NextResponse.json(
+        { error: 'UNDERAGE' },
+        { status: 403 }
+      );
+    }
 
     const { candidate } = await req.json();
 

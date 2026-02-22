@@ -93,7 +93,16 @@ export default function Vote({ session }: { session: AppSession }) {
         }),
       });
 
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        const data = await res.json();
+
+        if (data.error === 'UNDERAGE') {
+          setError('Tem de ter pelo menos 18 anos para votar.');
+          return;
+        }
+
+        throw new Error();
+      }
 
       await refetchCanVote();
       setHasJustVoted(true);
