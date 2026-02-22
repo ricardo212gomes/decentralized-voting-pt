@@ -1,6 +1,5 @@
 import { NavBar } from '@/components/NavBar';
 import { getSession } from '@/lib/auth';
-import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,10 +9,6 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }) {
   const session = await getSession();
-
-  if (!session) {
-    redirect('/');
-  }
 
   return (
     <>

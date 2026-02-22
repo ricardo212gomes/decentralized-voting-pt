@@ -1,59 +1,64 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server';
 import {
   Simple7702Account,
   getFunctionSelector,
   createCallData,
   createAndSignEip7702DelegationAuthorization,
   CandidePaymaster,
-} from 'abstractionkit'
-import { Wallet, keccak256, solidityPacked, toBeArray } from 'ethers'
-import { hashNif } from '@/lib/hash'
-import { getDelegatorForSession } from '@/lib/identity'
+} from 'abstractionkit';
+import { Wallet, keccak256, solidityPacked, toBeArray } from 'ethers';
+import { hashNif } from '@/lib/hash';
+import { getDelegatorForSession } from '@/lib/identity';
+import { requireSession } from '@/lib/session';
 
 const electionAddress =
-  process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS as `0x${string}`
+  process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS as `0x${string}`;
 
-const backendPrivateKey = process.env.WHITELIST_SIGNER_PRIVATE_KEY!
+const backendPrivateKey = process.env.WHITELIST_SIGNER_PRIVATE_KEY!;
 
 export async function POST(req: NextRequest) {
   try {
-    const { nif, candidate } = await req.json()
+    const session = await requireSession();
 
-    if (!nif || candidate === undefined) {
+    const { candidate } = await req.json();
+
+    if (candidate === undefined) {
       return NextResponse.json(
-        { error: 'Missing parameters' },
+        { error: 'Missing candidate' },
         { status: 400 }
-      )
+      );
     }
 
+    const nif = session.user.nif;
+    const nifHash = hashNif(nif);
+
     // ---------------- Config ----------------
-    const chainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID!)
-    const bundlerUrl = process.env.NEXT_PUBLIC_BUNDLER_URL!
-    const rpcUrl = process.env.NEXT_PUBLIC_JSON_RPC_NODE_PROVIDER!
-    const paymasterUrl = process.env.NEXT_PUBLIC_PAYMASTER_URL!
+    const chainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID!);
+    const bundlerUrl = process.env.NEXT_PUBLIC_BUNDLER_URL!;
+    const rpcUrl = process.env.NEXT_PUBLIC_JSON_RPC_NODE_PROVIDER!;
+    const paymasterUrl = process.env.NEXT_PUBLIC_PAYMASTER_URL!;
 
     // ---------------- Identity ----------------
-    const nifHash = hashNif(nif)
-    const delegator = getDelegatorForSession(nif)
-    const smartAccount = new Simple7702Account(delegator.address)
+    const delegator = getDelegatorForSession(nif);
+    const smartAccount = new Simple7702Account(delegator.address);
 
     // ---------------- Backend signature ----------------
-    const backendWallet = new Wallet(backendPrivateKey)
+    const backendWallet = new Wallet(backendPrivateKey);
 
     const messageHash = keccak256(
       solidityPacked(['bytes32', 'string'], [nifHash, 'vote'])
-    )
+    );
 
     const backendSignature = await backendWallet.signMessage(
       toBeArray(messageHash)
-    )
+    );
 
     // ---------------- Call data ----------------
     const callData = createCallData(
       getFunctionSelector('vote(bytes32,uint256,bytes)'),
       ['bytes32', 'uint256', 'bytes'],
       [nifHash, BigInt(candidate), backendSignature]
-    )
+    );
 
     // ---------------- UserOp ----------------
     const userOp = await smartAccount.createUserOperation(
@@ -61,7 +66,7 @@ export async function POST(req: NextRequest) {
       rpcUrl,
       bundlerUrl,
       { eip7702Auth: { chainId } }
-    )
+    );
 
     userOp.eip7702Auth =
       createAndSignEip7702DelegationAuthorization(
@@ -69,38 +74,45 @@ export async function POST(req: NextRequest) {
         userOp.eip7702Auth.address,
         BigInt(userOp.eip7702Auth.nonce),
         delegator.privateKey
-      )
+      );
 
     // ---------------- Paymaster ----------------
-    const paymaster = new CandidePaymaster(paymasterUrl)
+    const paymaster = new CandidePaymaster(paymasterUrl);
     const [sponsored] =
       await paymaster.createSponsorPaymasterUserOperation(
         userOp,
         bundlerUrl
-      )
+      );
 
     sponsored.signature = smartAccount.signUserOperation(
       sponsored,
       delegator.privateKey,
       chainId
-    )
+    );
 
     const receipt =
       await (await smartAccount.sendUserOperation(
         sponsored,
         bundlerUrl
-      )).included()
+      )).included();
 
     if (!receipt.success) {
-      throw new Error('UserOperation failed')
+      throw new Error('UserOperation failed');
     }
 
-    return NextResponse.json({ success: true })
-  } catch (err) {
-    console.error('❌ VOTE ERROR', err)
+    return NextResponse.json({ success: true });
+  } catch (err: any) {
+    if (err.message === 'UNAUTHORIZED') {
+      return NextResponse.json(
+        { error: 'unauthorized' },
+        { status: 401 }
+      );
+    }
+
+    console.error('❌ VOTE ERROR', err);
     return NextResponse.json(
       { error: 'Vote failed' },
       { status: 500 }
-    )
+    );
   }
 }

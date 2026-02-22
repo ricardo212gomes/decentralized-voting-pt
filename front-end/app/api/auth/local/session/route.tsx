@@ -1,5 +1,14 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import jwt from 'jsonwebtoken';
+
+interface AmaJwtPayload {
+  provider: 'amagov';
+  nif: string;
+  nic: string;
+  nome: string;
+  dataNascimento: string;
+}
 
 export async function POST(req: Request) {
   const { nome, nif, nic, dataNascimento } = await req.json();
@@ -8,34 +17,31 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'missing_fields' }, { status: 400 });
   }
 
-  const birth = new Date(dataNascimento);
-  const now = new Date();
-
-  let idade = now.getFullYear() - birth.getFullYear();
-  const m = now.getMonth() - birth.getMonth();
-  if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) idade--;
-
-  const sessionPayload = {
-    provider: 'amagov', // 👈 IMPORTANT: same provider
-    citizen: {
-      nome,
+  // 🔐 Criar JWT assinado
+  const token = jwt.sign(
+    {
+      provider: 'amagov',
       nif,
       nic,
-      idade,
-    },
-    expiresAt: Date.now() + 24 * 60 * 60 * 1000, // 24h
-  };
+      nome,
+      dataNascimento,
+    } satisfies AmaJwtPayload,
+    process.env.JWT_SECRET!,
+    { expiresIn: '24h' }
+  );
 
   const cookieStore = await cookies();
 
   cookieStore.set({
     name: 'ama_session',
-    value: Buffer.from(JSON.stringify(sessionPayload)).toString('base64'),
+    value: token,
     httpOnly: true,
-    secure: true,
+    secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
   });
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({
+    ok: true,
+  });
 }

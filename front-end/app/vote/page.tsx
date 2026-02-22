@@ -76,8 +76,8 @@ export default function Vote({ session }: { session: AppSession }) {
   /* ---------------- Vote ---------------- */
 
   const handleVote = async () => {
-    if (!nif || selectedCandidate === null) {
-      setError('Dados inválidos.');
+    if (selectedCandidate === null) {
+      setError('Selecione um candidato.');
       return;
     }
 
@@ -89,7 +89,6 @@ export default function Vote({ session }: { session: AppSession }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          nif,
           candidate: selectedCandidate.toString(),
         }),
       });
