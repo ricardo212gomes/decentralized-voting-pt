@@ -1,28 +1,26 @@
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 
-export type AppSession =
-  | {
-      provider: 'amagov';
-      user: {
-        nome: string;
-        nif: string;
-        nic: string;
-        dataNascimento: string;
-      };
-    }
-  | null;
-
-interface AmaJwtPayload {
-  provider: 'amagov';
+export interface AmaCitizen {
   nome: string;
   nif: string;
   nic: string;
   dataNascimento: string;
+}
+
+export interface AmaJwtPayload extends AmaCitizen {
+  provider: 'amagov';
   iat: number;
   exp: number;
 }
 
+export type AppSession =
+  | {
+      provider: 'amagov';
+      user: AmaCitizen;
+    }
+  | null;
+  
 export async function getSession(): Promise<AppSession> {
   const cookieStore = await cookies();
   const token = cookieStore.get('ama_session')?.value;

@@ -1,31 +1,41 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-
-interface AmaJwtPayload {
-  provider: 'amagov';
-  nif: string;
-  nic: string;
-  nome: string;
-  dataNascimento: string;
-}
+import type { AmaCitizen, AmaJwtPayload } from '@/lib/auth.ts';
 
 export async function POST(req: Request) {
-  const { nome, nif, nic, dataNascimento } = await req.json();
+  const body = (await req.json()) as Partial<AmaCitizen>;
 
-  if (!nome || !nif || !nic || !dataNascimento) {
-    return NextResponse.json({ error: 'missing_fields' }, { status: 400 });
+  // 🔎 Validação estrutural
+  if (
+    !body.nome ||
+    !body.nif ||
+    !body.nic ||
+    !body.dataNascimento
+  ) {
+    return NextResponse.json(
+      { error: 'missing_fields' },
+      { status: 400 }
+    );
   }
 
-  // 🔐 Criar JWT assinado
+  // 🔒 Promote para tipo forte
+  const citizen: AmaCitizen = {
+    nome: body.nome,
+    nif: body.nif,
+    nic: body.nic,
+    dataNascimento: body.dataNascimento,
+  };
+
+  /* ------------------------------------------------------------
+     Criar JWT tipado corretamente
+  ------------------------------------------------------------- */
+
   const token = jwt.sign(
     {
       provider: 'amagov',
-      nif,
-      nic,
-      nome,
-      dataNascimento,
-    } satisfies AmaJwtPayload,
+      ...citizen,
+    } satisfies Omit<AmaJwtPayload, 'iat' | 'exp'>,
     process.env.JWT_SECRET!,
     { expiresIn: '24h' }
   );
@@ -41,7 +51,5 @@ export async function POST(req: Request) {
     path: '/',
   });
 
-  return NextResponse.json({
-    ok: true,
-  });
+  return NextResponse.json({ ok: true });
 }

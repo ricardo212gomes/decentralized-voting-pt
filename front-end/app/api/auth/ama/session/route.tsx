@@ -1,13 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-
-type AmaCitizenData = {
-  nome?: string;
-  nif?: string;
-  nic?: string;
-  dataNascimento?: string;
-};
+import type { AmaCitizen, AmaJwtPayload } from '@/lib/auth.ts';
 
 const ATTRIBUTE_URL =
   'https://preprod.autenticacao.gov.pt/OAuthResourceServer/Api/AttributeManager';
@@ -26,10 +20,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'no_token' }, { status: 400 });
   }
 
-  let citizen: AmaCitizenData = {};
+  let citizenPartial: Partial<AmaCitizen> = {};
 
   try {
-    /* ---------------- POST AttributeManager ---------------- */
     const postRes = await fetch(ATTRIBUTE_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -45,7 +38,6 @@ export async function POST(req: Request) {
 
     const { token, authenticationContextId } = await postRes.json();
 
-    /* ---------------- Poll GET ---------------- */
     let attributes: Array<{ name: string; value: string | null }> | null = null;
 
     for (let attempt = 1; attempt <= 30; attempt++) {
@@ -76,7 +68,7 @@ export async function POST(req: Request) {
     const getAttr = (suffix: string) =>
       attributes?.find((a) => a.name.endsWith(suffix))?.value ?? undefined;
 
-    citizen = {
+    citizenPartial = {
       nome: getAttr('NomeProprio'),
       nif: getAttr('NIF'),
       nic: getAttr('NIC'),
@@ -86,28 +78,38 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'ama_internal_error' }, { status: 500 });
   }
 
-  if (!citizen.nif || !citizen.dataNascimento) {
+  // 🔒 Promote para AmaCitizen só se válido
+  if (
+    !citizenPartial.nome ||
+    !citizenPartial.nif ||
+    !citizenPartial.nic ||
+    !citizenPartial.dataNascimento
+  ) {
     return NextResponse.json(
       { error: 'invalid_citizen_data' },
       { status: 400 }
     );
   }
 
+  const citizen: AmaCitizen = {
+    nome: citizenPartial.nome,
+    nif: citizenPartial.nif,
+    nic: citizenPartial.nic,
+    dataNascimento: citizenPartial.dataNascimento,
+  };
+
   /* ------------------------------------------------------------
-     Criar JWT seguro (guardar dataNascimento, NÃO idade)
+     Criar JWT tipado
   ------------------------------------------------------------- */
 
   const token = jwt.sign(
     {
       provider: 'amagov',
-      nif: citizen.nif,
-      nic: citizen.nic,
-      nome: citizen.nome,
-      dataNascimento: citizen.dataNascimento,
-    },
+      ...citizen,
+    } satisfies Omit<AmaJwtPayload, 'iat' | 'exp'>,
     process.env.JWT_SECRET!,
     {
-      expiresIn: Number(expiresIn), // usa expiry real do AMA
+      expiresIn: Number(expiresIn), // usar o expiresIn fornecido pela AMA
     }
   );
 
