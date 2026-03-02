@@ -34,6 +34,27 @@ export default function Vote({ session }: { session: AppSession }) {
 
   const [hasDeadlinePassed, setHasDeadlinePassed] = useState(false);
   const [isDeadlineLoaded, setIsDeadlineLoaded] = useState(false);
+  const birthDate = session?.user?.dataNascimento
+  ? new Date(session.user.dataNascimento)
+  : null;
+
+  const isUnderage = useMemo(() => {
+    if (!birthDate) return true;
+
+    const today = new Date();
+
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+
+    if (
+      monthDiff < 0 ||
+      (monthDiff === 0 && today.getDate() < birthDate.getDate())
+    ) {
+      age--;
+    }
+
+    return age < 18;
+  }, [birthDate]);
 
   /* ---------------- Reads ---------------- */
 
@@ -114,15 +135,23 @@ export default function Vote({ session }: { session: AppSession }) {
   };
 
   /* ---------------- Gates ---------------- */
-
   if (!nif) return <Loading message="Sessão inválida..." />;
   if (!isDeadlineLoaded) return <Loading message="A carregar eleição..." />;
-
+  
   if (hasDeadlinePassed) {
     return (
       <CenteredMessage
         title="⏰ As votações estão encerradas."
         subtitle="Obrigado pela participação."
+      />
+    );
+  }
+
+  if (isUnderage) {
+    return (
+      <CenteredMessage
+        title="🚫 Não elegível para votar"
+        subtitle="É necessário ter pelo menos 18 anos para participar."
       />
     );
   }
@@ -202,9 +231,11 @@ function CenteredMessage({
   subtitle: string;
 }) {
   return (
-    <div className="text-center">
-      <h2 className="text-2xl font-bold text-gray-700">{title}</h2>
-      <p className="text-gray-600 mt-2">{subtitle}</p>
+    <div className="min-h-screen bg-[#F2F0EC] pt-16 px-4">
+      <div className="max-w-2xl mx-auto text-center bg-white p-8 rounded-2xl shadow-lg border border-gray-200">
+        <h2 className="text-2xl font-bold text-gray-700">{title}</h2>
+        <p className="text-gray-600 mt-2">{subtitle}</p>
+      </div>
     </div>
   );
 }
