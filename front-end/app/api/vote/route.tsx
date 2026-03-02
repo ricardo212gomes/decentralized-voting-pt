@@ -9,7 +9,7 @@ import {
 import { Wallet, keccak256, solidityPacked, toBeArray } from 'ethers';
 import { hashNif } from '@/lib/hash';
 import { getDelegatorForSession } from '@/lib/identity';
-import { requireSession } from '@/lib/session';
+import { isAdult, requireSession } from '@/lib/session';
 
 const electionAddress =
   process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS as `0x${string}`;
@@ -23,19 +23,7 @@ export async function POST(req: NextRequest) {
 
     // ---------------- Age validation ----------------
     const birthDate = new Date(session.user.dataNascimento);
-    const today = new Date();
-
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const monthDiff = today.getMonth() - birthDate.getMonth();
-
-    if (
-      monthDiff < 0 ||
-      (monthDiff === 0 && today.getDate() < birthDate.getDate())
-    ) {
-      age--;
-    }
-
-    if (age < 18) {
+    if (!isAdult(birthDate)) {
       return NextResponse.json(
         { error: 'UNDERAGE' },
         { status: 403 }

@@ -7,6 +7,7 @@ import { useReadContract } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
 import Loading from '@/components/Loading';
 import { AppSession } from '@/lib/auth';
+import { isAdult } from '@/lib/session';
 
 const electionAddress =
   process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS as `0x${string}`;
@@ -41,19 +42,7 @@ export default function Vote({ session }: { session: AppSession }) {
   const isUnderage = useMemo(() => {
     if (!birthDate) return true;
 
-    const today = new Date();
-
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const monthDiff = today.getMonth() - birthDate.getMonth();
-
-    if (
-      monthDiff < 0 ||
-      (monthDiff === 0 && today.getDate() < birthDate.getDate())
-    ) {
-      age--;
-    }
-
-    return age < 18;
+    return isAdult(birthDate);
   }, [birthDate]);
 
   /* ---------------- Reads ---------------- */
@@ -135,6 +124,7 @@ export default function Vote({ session }: { session: AppSession }) {
   };
 
   /* ---------------- Gates ---------------- */
+
   if (!nif) return <Loading message="Sessão inválida..." />;
   if (!isDeadlineLoaded) return <Loading message="A carregar eleição..." />;
   
