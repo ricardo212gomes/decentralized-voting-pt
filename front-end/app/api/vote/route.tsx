@@ -9,7 +9,8 @@ import {
 import { Wallet, keccak256, solidityPacked, toBeArray } from 'ethers';
 import { hashNif } from '@/lib/hash';
 import { getDelegatorForSession } from '@/lib/identity';
-import { isAdult, requireSession } from '@/lib/session';
+import { requireSession } from '@/lib/session';
+import { isAdult } from '@/lib/age';
 
 const electionAddress =
   process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS as `0x${string}`;
