@@ -21,5 +21,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/vote/:path*'],
+  matcher: ['/vote/:path*', '/dashboard/:path*'],
 };
