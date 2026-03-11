@@ -1,4 +1,5 @@
 import { NavBar } from '@/components/NavBar';
+import { SessionProvider } from '@/components/SessionProvider';
 import { getSession } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -11,9 +12,9 @@ export default async function DashboardLayout({
   const session = await getSession();
 
   return (
-    <>
-      <NavBar session={session} />
+    <SessionProvider session={session}>
+      <NavBar/>
       {children}
-    </>
+    </SessionProvider>
   );
 }

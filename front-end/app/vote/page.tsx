@@ -6,8 +6,8 @@ import { hashNif } from '@/lib/hash';
 import { useReadContract } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
 import Loading from '@/components/Loading';
-import { AppSession } from '@/lib/auth';
-import { isAdult } from '@/lib/session';
+import { isAdult } from '@/lib/age';
+import { useSession } from '@/components/SessionProvider';
 
 const electionAddress =
   process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS as `0x${string}`;
@@ -19,7 +19,8 @@ interface Candidate {
   imageURL: string;
 }
 
-export default function Vote({ session }: { session: AppSession }) {
+export default function Vote() {
+  const session = useSession();
   const nif = session?.user?.nif ?? null;
 
   const nifHash = useMemo(() => {
@@ -42,7 +43,7 @@ export default function Vote({ session }: { session: AppSession }) {
   const isUnderage = useMemo(() => {
     if (!birthDate) return true;
 
-    return isAdult(birthDate);
+    return !isAdult(birthDate);
   }, [birthDate]);
 
   /* ---------------- Reads ---------------- */

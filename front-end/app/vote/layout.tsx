@@ -1,16 +1,20 @@
 import { NavBar } from '@/components/NavBar';
+import { SessionProvider } from '@/components/SessionProvider';
 import { getSession } from '@/lib/session';
-import Vote from './page';
 
 export const dynamic = 'force-dynamic';
 
-export default async function VoteLayout() {
+export default async function VoteLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const session = await getSession();
 
   return (
-    <>
-      <NavBar session={session} />
-      <Vote session={session} />
-    </>
+    <SessionProvider session={session}>
+      <NavBar/>
+      {children}
+    </SessionProvider>
   );
 }
