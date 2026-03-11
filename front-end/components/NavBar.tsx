@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import type { AppSession } from '@/lib/auth';
+import type { AppSession } from '@/lib/session-types';
 
 export function NavBar({ session }: { session: AppSession }) {
   const pathname = usePathname();
