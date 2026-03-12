@@ -20,8 +20,7 @@ export async function POST(req: NextRequest) {
     const session = await requireSession();
 
     // ---------------- Age validation ----------------
-    const birthDate = new Date(session.user.dataNascimento);
-    if (!isAdult(birthDate)) {
+    if (!isAdult(session.user.dataNascimento)) {
       return NextResponse.json(
         { error: 'UNDERAGE' },
         { status: 403 }

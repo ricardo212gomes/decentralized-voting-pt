@@ -36,9 +36,7 @@ export default function Vote() {
 
   const [hasDeadlinePassed, setHasDeadlinePassed] = useState(false);
   const [isDeadlineLoaded, setIsDeadlineLoaded] = useState(false);
-  const birthDate = session?.user?.dataNascimento
-    ? new Date(session.user.dataNascimento)
-    : null;
+  const birthDate = session?.user?.dataNascimento ?? null;
 
   const isUnderage = useMemo(() => {
     if (!birthDate) return true;

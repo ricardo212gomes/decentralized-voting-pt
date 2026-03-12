@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 import type { AmaCitizen, AmaJwtPayload } from '@/lib/session-types';
+import { normalizeBirthDate } from '@/lib/age';
 
 const ATTRIBUTE_URL =
   'https://preprod.autenticacao.gov.pt/OAuthResourceServer/Api/AttributeManager';
@@ -107,11 +108,19 @@ export async function POST(req: Request) {
     );
   }
 
+  const normalizedBirthDate = normalizeBirthDate(citizenPartial.dataNascimento);
+  if (!normalizedBirthDate) {
+    return NextResponse.json(
+      { error: 'invalid_birthdate' },
+      { status: 400 }
+    );
+  }
+
   const citizen: AmaCitizen = {
     nome: citizenPartial.nome,
     nif: citizenPartial.nif,
     nic: citizenPartial.nic,
-    dataNascimento: citizenPartial.dataNascimento,
+    dataNascimento: normalizedBirthDate,
   };
 
   /* ------------------------------------------------------------
