@@ -37,8 +37,8 @@ export default function Vote() {
   const [hasDeadlinePassed, setHasDeadlinePassed] = useState(false);
   const [isDeadlineLoaded, setIsDeadlineLoaded] = useState(false);
   const birthDate = session?.user?.dataNascimento
-  ? new Date(session.user.dataNascimento)
-  : null;
+    ? new Date(session.user.dataNascimento)
+    : null;
 
   const isUnderage = useMemo(() => {
     if (!birthDate) return true;
@@ -189,6 +189,7 @@ export default function Vote() {
               />
 
               <button
+                type="button"
                 onClick={() => setSelectedCandidate(MaxUint256)}
                 className="w-full py-2 rounded-md font-medium text-gray-600 border border-gray-300 hover:bg-gray-100"
               >
@@ -197,6 +198,7 @@ export default function Vote() {
 
               <div className="text-center">
                 <button
+                  type="button"
                   onClick={handleVote}
                   disabled={selectedCandidate === null}
                   className="bg-green-700 hover:bg-green-800 text-white font-semibold px-8 py-3 rounded-lg shadow-md disabled:opacity-50"
@@ -242,34 +244,48 @@ function CandidateList({
 }) {
   return (
     <ul className="grid sm:grid-cols-2 gap-6 mb-8">
-      {candidates.map((c, idx) => (
-        <li
-          key={idx}
-          onClick={() => onSelect(BigInt(idx))}
-          className={`cursor-pointer p-4 rounded-xl shadow-md border transition-all ${
-            selected === BigInt(idx)
-              ? 'border-green-700 bg-green-100'
-              : 'bg-white border-gray-300'
-          }`}
-        >
-          <div className="flex items-center gap-4">
-            <img
-              src={c.imageURL}
-              alt={c.name}
-              className="max-w-[64px] max-h-[64px] object-contain"
-            />
-            <div>
-              <h3 className="text-lg font-bold text-gray-800">
-                {c.name}
-              </h3>
-              <p className="text-sm text-gray-600">
-                {c.voteCount.toString()}{' '}
-                {c.voteCount === 1n ? 'voto' : 'votos'}
-              </p>
+      {candidates.map((c, idx) => {
+        const candidateIndex = BigInt(idx);
+        const isSelected = selected === candidateIndex;
+
+        return (
+          <li
+            key={idx}
+            role="button"
+            tabIndex={0}
+            aria-pressed={isSelected}
+            onClick={() => onSelect(candidateIndex)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onSelect(candidateIndex);
+              }
+            }}
+            className={`cursor-pointer p-4 rounded-xl shadow-md border transition-all ${
+              isSelected
+                ? 'border-green-700 bg-green-100'
+                : 'bg-white border-gray-300'
+            }`}
+          >
+            <div className="flex items-center gap-4">
+              <img
+                src={c.imageURL}
+                alt={c.name}
+                className="max-w-[64px] max-h-[64px] object-contain"
+              />
+              <div>
+                <h3 className="text-lg font-bold text-gray-800">
+                  {c.name}
+                </h3>
+                <p className="text-sm text-gray-600">
+                  {c.voteCount.toString()}{' '}
+                  {c.voteCount === 1n ? 'voto' : 'votos'}
+                </p>
+              </div>
             </div>
-          </div>
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ul>
   );
 }
