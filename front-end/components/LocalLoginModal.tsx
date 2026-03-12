@@ -17,16 +17,41 @@ export default function LocalLoginModal({ onClose }: Props) {
     nic: '',
     dataNascimento: '',
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const isFormValid =
+    form.nome.trim().length > 0 &&
+    form.nif.trim().length > 0 &&
+    form.nic.trim().length > 0 &&
+    form.dataNascimento.trim().length > 0;
 
   async function submit() {
-    const res = await fetch('/api/auth/local/session', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(form),
-    });
+    if (!isFormValid) {
+      setError('Preencha todos os campos.');
+      return;
+    }
 
-    if (res.ok) {
+    setError(null);
+    setIsSubmitting(true);
+
+    try {
+      const res = await fetch('/api/auth/local/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      });
+
+      if (!res.ok) {
+        setError('Não foi possível iniciar sessão.');
+        return;
+      }
+
       router.replace('/dashboard');
+    } catch {
+      setError('Não foi possível iniciar sessão.');
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -37,7 +62,10 @@ export default function LocalLoginModal({ onClose }: Props) {
         className="fixed inset-0 z-50 flex items-center justify-center p-4"
         onClose={onClose}
       >
-        <div className="fixed inset-0 bg-black/20 backdrop-blur-sm" />
+        <div
+          className="fixed inset-0 bg-black/20 backdrop-blur-sm"
+          aria-hidden="true"
+        />
 
         <DialogPanel className="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
           <DialogTitle className="text-xl font-semibold text-gray-900">
@@ -46,39 +74,49 @@ export default function LocalLoginModal({ onClose }: Props) {
 
           <div className="mt-4 space-y-3">
             <input
-            placeholder="Nome completo"
-            className="w-full rounded border px-3 py-2 text-gray-900 placeholder:text-gray-500"
-            value={form.nome}
-            onChange={(e) => setForm({ ...form, nome: e.target.value })}
+              placeholder="Nome completo"
+              autoComplete="name"
+              className="w-full rounded border px-3 py-2 text-gray-900 placeholder:text-gray-500"
+              value={form.nome}
+              onChange={(e) => setForm({ ...form, nome: e.target.value })}
             />
 
             <input
-            placeholder="NIF"
-            className="w-full rounded border px-3 py-2 text-gray-900 placeholder:text-gray-500"
-            value={form.nif}
-            onChange={(e) => setForm({ ...form, nif: e.target.value })}
+              placeholder="NIF"
+              inputMode="numeric"
+              autoComplete="off"
+              className="w-full rounded border px-3 py-2 text-gray-900 placeholder:text-gray-500"
+              value={form.nif}
+              onChange={(e) => setForm({ ...form, nif: e.target.value })}
             />
 
             <input
-            placeholder="NIC"
-            className="w-full rounded border px-3 py-2 text-gray-900 placeholder:text-gray-500"
-            value={form.nic}
-            onChange={(e) => setForm({ ...form, nic: e.target.value })}
+              placeholder="NIC"
+              inputMode="numeric"
+              autoComplete="off"
+              className="w-full rounded border px-3 py-2 text-gray-900 placeholder:text-gray-500"
+              value={form.nic}
+              onChange={(e) => setForm({ ...form, nic: e.target.value })}
             />
 
             <input
-            type="date"
-            className="w-full rounded border px-3 py-2 text-gray-900 placeholder:text-gray-500"
-            value={form.dataNascimento}
-            onChange={(e) =>
+              type="date"
+              autoComplete="bday"
+              className="w-full rounded border px-3 py-2 text-gray-900 placeholder:text-gray-500"
+              value={form.dataNascimento}
+              onChange={(e) =>
                 setForm({ ...form, dataNascimento: e.target.value })
-            }
+              }
             />
-
           </div>
+
+          {error && (
+            <p className="mt-3 text-sm text-red-600">{error}</p>
+          )}
 
           <div className="mt-6 flex justify-end gap-3">
             <button
+              type="button"
               onClick={onClose}
               className="rounded border px-4 py-2 text-gray-700 hover:bg-gray-100 cursor-pointer"
             >
@@ -86,10 +124,12 @@ export default function LocalLoginModal({ onClose }: Props) {
             </button>
 
             <button
+              type="button"
               onClick={submit}
-              className="rounded bg-green-700 px-4 py-2 text-white hover:bg-green-800 cursor-pointer"
+              disabled={!isFormValid || isSubmitting}
+              className="rounded bg-green-700 px-4 py-2 text-white hover:bg-green-800 cursor-pointer disabled:opacity-60"
             >
-              Entrar
+              {isSubmitting ? 'A entrar...' : 'Entrar'}
             </button>
           </div>
         </DialogPanel>
