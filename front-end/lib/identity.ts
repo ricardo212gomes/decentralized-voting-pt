@@ -5,6 +5,7 @@ export function getDelegatorForSession(nif: string) {
   if (!master) {
     throw new Error('missing_delegator_master_secret');
   }
+  
   const privateKey = keccak256(
     solidityPacked(['string', 'string'], [master, nif])
   );
