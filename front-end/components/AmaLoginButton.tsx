@@ -25,6 +25,7 @@ export function AmaLoginButton() {
 
   return (
     <button
+      type="button"
       onClick={() => (window.location.href = amaAuthUrl)}
       className="px-6 py-3 rounded-lg bg-blue-700 text-white font-semibold"
     >

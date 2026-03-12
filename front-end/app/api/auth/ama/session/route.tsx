@@ -1,12 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-
-type AmaCitizenData = {
-  nome?: string;
-  nif?: string;
-  nic?: string;
-  dataNascimento?: string;
-};
+import jwt from 'jsonwebtoken';
+import type { AmaCitizen, AmaJwtPayload } from '@/lib/session-types';
 
 const ATTRIBUTE_URL =
   'https://preprod.autenticacao.gov.pt/OAuthResourceServer/Api/AttributeManager';
@@ -19,22 +14,31 @@ const AMA_ATTRIBUTES = [
 ];
 
 export async function POST(req: Request) {
-  const { accessToken, refreshToken, expiresIn } = await req.json();
-
-  console.log('[AMA] Tokens recebidos:', { accessToken, refreshToken, expiresIn });
+  const { accessToken, expiresIn } = await req.json();
 
   if (!accessToken) {
     return NextResponse.json({ error: 'no_token' }, { status: 400 });
   }
 
-  let citizen: AmaCitizenData = {};
+  const jwtSecret = process.env.JWT_SECRET;
+  if (!jwtSecret) {
+    return NextResponse.json(
+      { error: 'missing_jwt_secret' },
+      { status: 500 }
+    );
+  }
+
+  const expiresInSeconds = Number(expiresIn);
+  if (!Number.isFinite(expiresInSeconds) || expiresInSeconds <= 0) {
+    return NextResponse.json(
+      { error: 'invalid_expires_in' },
+      { status: 400 }
+    );
+  }
+
+  let citizenPartial: Partial<AmaCitizen> = {};
 
   try {
-    /* ------------------------------------------------------------------
-       1️⃣ POST — registar pedido de atributos
-    ------------------------------------------------------------------ */
-    console.log('[AMA] POST AttributeManager');
-
     const postRes = await fetch(ATTRIBUTE_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -45,36 +49,21 @@ export async function POST(req: Request) {
     });
 
     if (!postRes.ok) {
-      console.error('[AMA] POST failed:', postRes.status);
       return NextResponse.json({ error: 'ama_post_failed' }, { status: 502 });
     }
 
     const { token, authenticationContextId } = await postRes.json();
 
-    console.log('[AMA] Context criado:', {
-      token,
-      authenticationContextId,
-    });
-
-    /* ------------------------------------------------------------------
-       2️⃣ GET — polling até atributos disponíveis
-    ------------------------------------------------------------------ */
     let attributes: Array<{ name: string; value: string | null }> | null = null;
 
     for (let attempt = 1; attempt <= 30; attempt++) {
-      console.log(`[AMA] GET attempt ${attempt}`);
-
       const getRes = await fetch(
         `${ATTRIBUTE_URL}?token=${token}&authenticationContextId=${authenticationContextId}`
       );
 
-      if (!getRes.ok) {
-        console.error('[AMA] GET failed:', getRes.status);
-        break;
-      }
+      if (!getRes.ok) break;
 
       const data = await getRes.json();
-
       const allReady = data.every((a: any) => a.value !== null);
 
       if (allReady) {
@@ -82,77 +71,71 @@ export async function POST(req: Request) {
         break;
       }
 
-      // respeitar limite da AMA (1 req / segundo)
       await new Promise((r) => setTimeout(r, 1000));
     }
 
     if (!attributes) {
-      console.warn('[AMA] Atributos incompletos ou indisponíveis');
       return NextResponse.json(
         { error: 'ama_attributes_timeout' },
         { status: 504 }
       );
     }
 
-    console.log('[AMA] Atributos finais:', attributes);
-
-    /* ------------------------------------------------------------------
-       3️⃣ Mapear atributos
-    ------------------------------------------------------------------ */
     const getAttr = (suffix: string) =>
       attributes?.find((a) => a.name.endsWith(suffix))?.value ?? undefined;
 
-    citizen = {
+    citizenPartial = {
       nome: getAttr('NomeProprio'),
       nif: getAttr('NIF'),
       nic: getAttr('NIC'),
       dataNascimento: getAttr('DataNascimento'),
     };
-  } catch (err) {
-    console.error('[AMA] Erro geral:', err);
+  } catch {
     return NextResponse.json({ error: 'ama_internal_error' }, { status: 500 });
   }
 
-  console.log('[AMA] Citizen:', citizen);
-
-  /* ------------------------------------------------------------------
-     4️⃣ Calcular idade (opcional)
-  ------------------------------------------------------------------ */
-  let idade: number | null = null;
-
-  if (citizen.dataNascimento) {
-    const birth = new Date(citizen.dataNascimento);
-    const now = new Date();
-
-    idade = now.getFullYear() - birth.getFullYear();
-    const m = now.getMonth() - birth.getMonth();
-
-    if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) {
-      idade--;
-    }
+  // 🔒 Promote para AmaCitizen só se válido
+  if (
+    !citizenPartial.nome ||
+    !citizenPartial.nif ||
+    !citizenPartial.nic ||
+    !citizenPartial.dataNascimento
+  ) {
+    return NextResponse.json(
+      { error: 'invalid_citizen_data' },
+      { status: 400 }
+    );
   }
 
-  /* ------------------------------------------------------------------
-     5️⃣ Criar sessão
-  ------------------------------------------------------------------ */
-  const sessionPayload = {
-    provider: 'amagov',
-    citizen: {
-      nome: citizen.nome,
-      nif: citizen.nif,
-      nic: citizen.nic,
-      idade,
-    },
-    expiresAt: Date.now() + Number(expiresIn) * 1000,
+  const citizen: AmaCitizen = {
+    nome: citizenPartial.nome,
+    nif: citizenPartial.nif,
+    nic: citizenPartial.nic,
+    dataNascimento: citizenPartial.dataNascimento,
   };
+
+  /* ------------------------------------------------------------
+     Criar JWT tipado
+  ------------------------------------------------------------- */
+
+  const token = jwt.sign(
+    {
+      provider: 'amagov',
+      ...citizen,
+    } satisfies Omit<AmaJwtPayload, 'iat' | 'exp'>,
+    jwtSecret,
+    {
+      expiresIn: expiresInSeconds, // usar o expiresIn fornecido pela AMA
+    }
+  );
 
   const cookieStore = await cookies();
 
   cookieStore.set({
     name: 'ama_session',
-    value: Buffer.from(JSON.stringify(sessionPayload)).toString('base64'),
+    value: token,
     httpOnly: true,
-    secure: true,
+    secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
   });

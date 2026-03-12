@@ -72,7 +72,7 @@ export default function Dashboard() {
   const { data: deadline } = useReadContract({
     address: electionAddress,
     abi: electionAbi,
-    functionName: 'votingDeadline',
+    functionName: 'deadline',
   }) as { data?: bigint };
 
   const { data: blankVotesRaw } = useReadContract({
@@ -90,6 +90,18 @@ export default function Dashboard() {
     if (!candidates) return 0n;
     return candidates.reduce((sum, c) => sum + c.voteCount, 0n);
   }, [candidates]);
+
+  const chartData = useMemo(() => {
+    if (!candidates) return [];
+
+    return [
+      ...candidates.map((c) => ({
+        name: c.name,
+        value: Number(c.voteCount),
+      })),
+      { name: 'Voto em Branco', value: Number(blankVotes) },
+    ];
+  }, [candidates, blankVotes]);
 
   /* -------- effects -------- */
 
@@ -176,6 +188,7 @@ export default function Dashboard() {
                       <div className="flex justify-between items-center">
                         <h3 className="font-semibold truncate text-gray-900">{c.name}</h3>
                         <button
+                          type="button"
                           onClick={() => setSelectedCandidate(c)}
                           className="text-xs bg-green-600 hover:bg-green-700 text-white rounded px-2 py-0.5"
                         >
@@ -209,13 +222,7 @@ export default function Dashboard() {
             </h2>
 
             <VotePieChart
-              data={[
-                ...candidates.map(c => ({
-                  name: c.name,
-                  value: Number(c.voteCount),
-                })),
-                { name: 'Voto em Branco', value: Number(blankVotes) },
-              ]}
+              data={chartData}
             />
           </div>
         </div>

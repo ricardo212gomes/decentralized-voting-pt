@@ -8,7 +8,7 @@ export async function POST() {
     name: 'ama_session',
     value: '',
     httpOnly: true,
-    secure: true,
+    secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
     maxAge: 0, // 👈 deletes the cookie
