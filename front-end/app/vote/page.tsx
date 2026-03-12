@@ -172,10 +172,12 @@ export default function Vote() {
 
         <main className="bg-white p-8 rounded-2xl shadow-lg border border-gray-200 space-y-8">
           {hasJustVoted ? (
-            <CenteredMessage
-              title="✅ Voto Submetido!"
-              subtitle="Obrigado por participar."
-            />
+            <div className="text-center space-y-2">
+              <p className="text-lg text-green-700 font-semibold">
+                ✅ Voto Submetido!
+              </p>
+              <p className="text-gray-600">Obrigado por participar.</p>
+            </div>
           ) : !canVote ? (
             <p className="text-lg text-green-700 font-semibold text-center">
               Já votou. Obrigado!
