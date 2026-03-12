@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import type { AppSession } from '@/lib/auth';
+import { useSession } from './SessionProvider';
 
-export function NavBar({ session }: { session: AppSession }) {
+export function NavBar() {
+  const session = useSession();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -45,6 +46,7 @@ export function NavBar({ session }: { session: AppSession }) {
         </div>
 
         <button
+          type="button"
           onClick={logout}
           className="px-4 py-2 rounded hover:bg-red-500 transition text-red-300 hover:text-white cursor-pointer"
         >

@@ -1,24 +1,16 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import {
-  Simple7702Account,
-  getFunctionSelector,
-  createCallData,
-  createAndSignEip7702DelegationAuthorization,
-  CandidePaymaster,
-} from 'abstractionkit';
-import { Wallet, keccak256, solidityPacked, toBeArray, MaxUint256 } from 'ethers';
-import { hashEmail } from '@/lib/hash';
+import { useEffect, useMemo, useState } from 'react';
+import { MaxUint256 } from 'ethers';
+import { hashNif } from '@/lib/hash';
 import { useReadContract } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
 import Loading from '@/components/Loading';
+import { isAdult } from '@/lib/age';
+import { useSession } from '@/components/SessionProvider';
 
 const electionAddress =
   process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS as `0x${string}`;
-
-const mockBackendPrivateKey =
-  '0x3b514c21ae199477ec4dd1c02415ec3d92e396a3c1314d07256639b24920771e';
 
 interface Candidate {
   name: string;
@@ -28,60 +20,46 @@ interface Candidate {
 }
 
 export default function Vote() {
+  const session = useSession();
+  const nif = session?.user?.nif ?? null;
+
+  const nifHash = useMemo(() => {
+    if (!nif) return null;
+    return hashNif(nif);
+  }, [nif]);
+
   const [error, setError] = useState<string | null>(null);
-  const [isPending, setIsPending] = useState(false);
+  const [isVoting, setIsVoting] = useState(false);
   const [hasJustVoted, setHasJustVoted] = useState(false);
-  const [selectedCandidate, setSelectedCandidate] = useState<bigint | null>(null);
+  const [selectedCandidate, setSelectedCandidate] =
+    useState<bigint | null>(null);
 
-  const email = 'test@example.com';
-  const emailHash = email ? hashEmail(email) : null;
+  const [hasDeadlinePassed, setHasDeadlinePassed] = useState(false);
+  const [isDeadlineLoaded, setIsDeadlineLoaded] = useState(false);
+  const birthDate = session?.user?.dataNascimento
+    ? new Date(session.user.dataNascimento)
+    : null;
 
-  /* ───────────────────────── DEADLINE ───────────────────────── */
+  const isUnderage = useMemo(() => {
+    if (!birthDate) return true;
+
+    return !isAdult(birthDate);
+  }, [birthDate]);
+
+  /* ---------------- Reads ---------------- */
 
   const { data: deadline } = useReadContract({
     address: electionAddress,
     abi: electionAbi,
-    functionName: 'votingDeadline',
-  }) as { data?: bigint };
+    functionName: 'deadline',
+  });
 
-  if (!deadline) {
-    return <Loading message="A carregar dados da eleição..." />;
-  }
-
-  const now = Date.now();
-  const deadlineMs = Number(deadline) * 1000;
-  const hasDeadlinePassed = now > deadlineMs;
-
-  if (hasDeadlinePassed) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F2F0EC]">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-700">
-            ⏰ As votações estão encerradas.
-          </h2>
-          <p className="text-gray-600 mt-2">Obrigado pela sua visita.</p>
-        </div>
-      </div>
-    );
-  }
-
-  /* ──────────────────────── READS ──────────────────────── */
-
-  const { data: isWhitelisted, refetch: refetchIsWhitelisted } =
-    useReadContract({
-      address: electionAddress,
-      abi: electionAbi,
-      functionName: 'isEmailWhitelisted',
-      args: emailHash ? [emailHash] : undefined,
-      query: { enabled: !!emailHash },
-    });
-
-  const { data: hasVoted, refetch: refetchHasVoted } = useReadContract({
+  const { data: canVote, refetch: refetchCanVote } = useReadContract({
     address: electionAddress,
     abi: electionAbi,
-    functionName: 'hasVoted',
-    args: emailHash ? [emailHash] : undefined,
-    query: { enabled: !!emailHash },
+    functionName: 'canVote',
+    args: nifHash ? [nifHash] : undefined,
+    query: { enabled: !!nifHash && isDeadlineLoaded },
   });
 
   const { data: candidatesData } = useReadContract({
@@ -90,214 +68,226 @@ export default function Vote() {
     functionName: 'getCandidates',
   });
 
-  const candidates = Array.isArray(candidatesData)
+  const candidates: Candidate[] = Array.isArray(candidatesData)
     ? (candidatesData as Candidate[])
     : [];
 
-  /* ───────────────────── WHITELIST (once) ───────────────────── */
-
-  const whitelistTriggered = useRef(false);
+  /* ---------------- Deadline ---------------- */
 
   useEffect(() => {
-    if (
-      whitelistTriggered.current ||
-      !emailHash ||
-      isWhitelisted !== false
-    ) {
+    if (!deadline) return;
+
+    const now = Date.now();
+    const deadlineMs = Number(deadline) * 1000;
+
+    setHasDeadlinePassed(now > deadlineMs);
+    setIsDeadlineLoaded(true);
+  }, [deadline]);
+
+  /* ---------------- Vote ---------------- */
+
+  const handleVote = async () => {
+    if (selectedCandidate === null) {
+      setError('Selecione um candidato.');
       return;
     }
 
-    whitelistTriggered.current = true;
-    handleWhitelist();
-  }, [emailHash, isWhitelisted]);
+    setError(null);
+    setIsVoting(true);
 
-  /* ───────────────────────── ACTIONS ───────────────────────── */
-
-  const mockSignFromBackend = async (emailHash: string, action: string) => {
-    const backendWallet = new Wallet(mockBackendPrivateKey);
-    const messageHash = keccak256(
-      solidityPacked(['bytes32', 'string'], [emailHash, action]),
-    );
-    return backendWallet.signMessage(toBeArray(messageHash));
-  };
-
-  const handleWhitelist = async () => {
-    setIsPending(true);
     try {
-      const chainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID!);
-      const bundlerUrl = process.env.NEXT_PUBLIC_BUNDLER_URL!;
-      const rpcUrl = process.env.NEXT_PUBLIC_JSON_RPC_NODE_PROVIDER!;
-      const paymasterUrl = process.env.NEXT_PUBLIC_PAYMASTER_URL!;
+      const res = await fetch('/api/vote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          candidate: selectedCandidate.toString(),
+        }),
+      });
 
-      const delegator = Wallet.createRandom();
-      const smartAccount = new Simple7702Account(delegator.address);
+      if (!res.ok) {
+        const data = await res.json();
 
-      const backendSignature = await mockSignFromBackend(
-        emailHash!,
-        'whitelist',
-      );
+        if (data.error === 'UNDERAGE') {
+          setError('Tem de ter pelo menos 18 anos para votar.');
+          return;
+        }
 
-      const callData = createCallData(
-        getFunctionSelector('addToWhitelist(bytes32,bytes)'),
-        ['bytes32', 'bytes'],
-        [emailHash!, backendSignature],
-      );
-
-      const userOp = await smartAccount.createUserOperation(
-        [{ to: electionAddress, value: 0n, data: callData }],
-        rpcUrl,
-        bundlerUrl,
-        { eip7702Auth: { chainId } },
-      );
-
-      userOp.eip7702Auth =
-        createAndSignEip7702DelegationAuthorization(
-          chainId,
-          userOp.eip7702Auth.address,
-          BigInt(userOp.eip7702Auth.nonce),
-          delegator.privateKey,
-        );
-
-      const paymaster = new CandidePaymaster(paymasterUrl);
-      const [sponsored] =
-        await paymaster.createSponsorPaymasterUserOperation(
-          userOp,
-          bundlerUrl,
-        );
-
-      sponsored.signature = smartAccount.signUserOperation(
-        sponsored,
-        delegator.privateKey,
-        chainId,
-      );
-
-      const receipt = await (
-        await smartAccount.sendUserOperation(sponsored, bundlerUrl)
-      ).included();
-
-      if (!receipt.success) {
-        throw new Error('Falha na whitelist');
+        throw new Error();
       }
 
-      await refetchIsWhitelisted();
-    } catch (e: any) {
-      setError(e.message);
-    } finally {
-      setIsPending(false);
-    }
-  };
-
-  const handleVote = async () => {
-    if (!emailHash || selectedCandidate === null) return;
-
-    setIsPending(true);
-    try {
-      const chainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID!);
-      const bundlerUrl = process.env.NEXT_PUBLIC_BUNDLER_URL!;
-      const rpcUrl = process.env.NEXT_PUBLIC_JSON_RPC_NODE_PROVIDER!;
-      const paymasterUrl = process.env.NEXT_PUBLIC_PAYMASTER_URL!;
-
-      const delegator = Wallet.createRandom();
-      const smartAccount = new Simple7702Account(delegator.address);
-
-      const callData = createCallData(
-        getFunctionSelector('vote(bytes32,uint256)'),
-        ['bytes32', 'uint256'],
-        [emailHash, selectedCandidate.toString()],
-      );
-
-      const userOp = await smartAccount.createUserOperation(
-        [{ to: electionAddress, value: 0n, data: callData }],
-        rpcUrl,
-        bundlerUrl,
-        { eip7702Auth: { chainId } },
-      );
-
-      userOp.eip7702Auth =
-        createAndSignEip7702DelegationAuthorization(
-          chainId,
-          userOp.eip7702Auth.address,
-          BigInt(userOp.eip7702Auth.nonce),
-          delegator.privateKey,
-        );
-
-      const paymaster = new CandidePaymaster(paymasterUrl);
-      const [sponsored] =
-        await paymaster.createSponsorPaymasterUserOperation(
-          userOp,
-          bundlerUrl,
-        );
-
-      sponsored.signature = smartAccount.signUserOperation(
-        sponsored,
-        delegator.privateKey,
-        chainId,
-      );
-
-      const receipt = await (
-        await smartAccount.sendUserOperation(sponsored, bundlerUrl)
-      ).included();
-
-      if (!receipt.success) throw new Error('Falha no voto');
-
-      await refetchHasVoted();
+      await refetchCanVote();
       setHasJustVoted(true);
-    } catch (e: any) {
-      setError(e.message);
+    } catch {
+      setError('Erro ao submeter o voto.');
     } finally {
-      setIsPending(false);
+      setIsVoting(false);
     }
   };
 
-  /* ───────────────────────── UI ───────────────────────── */
+  /* ---------------- Gates ---------------- */
 
-  if (!emailHash || isWhitelisted === undefined) {
-    return <Loading message="A verificar elegibilidade..." />;
-  }
-
-  if (isPending) {
+  if (!nif) return <Loading message="Sessão inválida..." />;
+  if (!isDeadlineLoaded) return <Loading message="A carregar eleição..." />;
+  
+  if (hasDeadlinePassed) {
     return (
-      <Loading
-        message={
-          isWhitelisted ? 'A submeter voto…' : 'A registar na whitelist…'
-        }
+      <CenteredMessage
+        title="⏰ As votações estão encerradas."
+        subtitle="Obrigado pela participação."
       />
     );
   }
 
-  if (hasJustVoted || hasVoted) {
+  if (isUnderage) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p>Obrigado por votar.</p>
-      </div>
+      <CenteredMessage
+        title="🚫 Não elegível para votar"
+        subtitle="É necessário ter pelo menos 18 anos para participar."
+      />
     );
   }
 
+  if (canVote === undefined) {
+    return <Loading message="A verificar estado..." />;
+  }
+
+  if (isVoting) {
+    return <Loading message="A submeter o seu voto..." />;
+  }
+
+  /* ---------------- UI ---------------- */
+
   return (
-    <div className="min-h-screen bg-[#F2F0EC] p-10">
-      <h1 className="text-3xl font-bold text-center mb-6">
-        🇵🇹 Votação Nacional
-      </h1>
+    <div className="min-h-screen bg-[#F2F0EC] py-10 px-4 sm:px-10">
+      <div className="max-w-4xl mx-auto space-y-10">
+        <h1 className="text-4xl font-bold text-center text-green-800">
+          🇵🇹 Votação Nacional
+        </h1>
 
-      <ul className="grid grid-cols-2 gap-6">
-        {candidates.map((c, i) => (
-          <li
-            key={i}
-            onClick={() => setSelectedCandidate(BigInt(i))}
-            className="cursor-pointer p-4 border rounded"
-          >
-            {c.name}
-          </li>
-        ))}
-      </ul>
+        {error && (
+          <div className="bg-red-100 text-red-700 p-4 rounded-md text-center">
+            {error}
+          </div>
+        )}
 
-      <button
-        onClick={handleVote}
-        disabled={selectedCandidate === null}
-        className="mt-6 bg-green-700 text-white px-6 py-3 rounded"
-      >
-        Submeter voto
-      </button>
+        <main className="bg-white p-8 rounded-2xl shadow-lg border border-gray-200 space-y-8">
+          {hasJustVoted ? (
+            <div className="text-center space-y-2">
+              <p className="text-lg text-green-700 font-semibold">
+                ✅ Voto Submetido!
+              </p>
+              <p className="text-gray-600">Obrigado por participar.</p>
+            </div>
+          ) : !canVote ? (
+            <p className="text-lg text-green-700 font-semibold text-center">
+              Já votou. Obrigado!
+            </p>
+          ) : (
+            <>
+              <CandidateList
+                candidates={candidates}
+                selected={selectedCandidate}
+                onSelect={setSelectedCandidate}
+              />
+
+              <button
+                type="button"
+                onClick={() => setSelectedCandidate(MaxUint256)}
+                className="w-full py-2 rounded-md font-medium text-gray-600 border border-gray-300 hover:bg-gray-100"
+              >
+                Votar em Branco
+              </button>
+
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={handleVote}
+                  disabled={selectedCandidate === null}
+                  className="bg-green-700 hover:bg-green-800 text-white font-semibold px-8 py-3 rounded-lg shadow-md disabled:opacity-50"
+                >
+                  Submeter Voto
+                </button>
+              </div>
+            </>
+          )}
+        </main>
+      </div>
     </div>
+  );
+}
+
+/* ---------------- Small UI Components ---------------- */
+
+function CenteredMessage({
+  title,
+  subtitle,
+}: {
+  title: string;
+  subtitle: string;
+}) {
+  return (
+    <div className="min-h-screen bg-[#F2F0EC] pt-16 px-4">
+      <div className="max-w-2xl mx-auto text-center bg-white p-8 rounded-2xl shadow-lg border border-gray-200">
+        <h2 className="text-2xl font-bold text-gray-700">{title}</h2>
+        <p className="text-gray-600 mt-2">{subtitle}</p>
+      </div>
+    </div>
+  );
+}
+
+function CandidateList({
+  candidates,
+  selected,
+  onSelect,
+}: {
+  candidates: Candidate[];
+  selected: bigint | null;
+  onSelect: (value: bigint) => void;
+}) {
+  return (
+    <ul className="grid sm:grid-cols-2 gap-6 mb-8">
+      {candidates.map((c, idx) => {
+        const candidateIndex = BigInt(idx);
+        const isSelected = selected === candidateIndex;
+
+        return (
+          <li
+            key={idx}
+            role="button"
+            tabIndex={0}
+            aria-pressed={isSelected}
+            onClick={() => onSelect(candidateIndex)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onSelect(candidateIndex);
+              }
+            }}
+            className={`cursor-pointer p-4 rounded-xl shadow-md border transition-all ${
+              isSelected
+                ? 'border-green-700 bg-green-100'
+                : 'bg-white border-gray-300'
+            }`}
+          >
+            <div className="flex items-center gap-4">
+              <img
+                src={c.imageURL}
+                alt={c.name}
+                className="max-w-[64px] max-h-[64px] object-contain"
+              />
+              <div>
+                <h3 className="text-lg font-bold text-gray-800">
+                  {c.name}
+                </h3>
+                <p className="text-sm text-gray-600">
+                  {c.voteCount.toString()}{' '}
+                  {c.voteCount === 1n ? 'voto' : 'votos'}
+                </p>
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

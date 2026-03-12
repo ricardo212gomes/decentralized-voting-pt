@@ -1,38 +1,60 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import jwt from 'jsonwebtoken';
+import type { AmaCitizen, AmaJwtPayload } from '@/lib/session-types';
 
 export async function POST(req: Request) {
-  const { nome, nif, nic, dataNascimento } = await req.json();
+  const body = (await req.json()) as Partial<AmaCitizen>;
 
-  if (!nome || !nif || !nic || !dataNascimento) {
-    return NextResponse.json({ error: 'missing_fields' }, { status: 400 });
+  const jwtSecret = process.env.JWT_SECRET;
+  if (!jwtSecret) {
+    return NextResponse.json(
+      { error: 'missing_jwt_secret' },
+      { status: 500 }
+    );
   }
 
-  const birth = new Date(dataNascimento);
-  const now = new Date();
+  // 🔎 Validação estrutural
+  if (
+    !body.nome ||
+    !body.nif ||
+    !body.nic ||
+    !body.dataNascimento
+  ) {
+    return NextResponse.json(
+      { error: 'missing_fields' },
+      { status: 400 }
+    );
+  }
 
-  let idade = now.getFullYear() - birth.getFullYear();
-  const m = now.getMonth() - birth.getMonth();
-  if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) idade--;
-
-  const sessionPayload = {
-    provider: 'amagov', // 👈 IMPORTANT: same provider
-    citizen: {
-      nome,
-      nif,
-      nic,
-      idade,
-    },
-    expiresAt: Date.now() + 24 * 60 * 60 * 1000, // 24h
+  // 🔒 Promote para tipo forte
+  const citizen: AmaCitizen = {
+    nome: body.nome,
+    nif: body.nif,
+    nic: body.nic,
+    dataNascimento: body.dataNascimento,
   };
+
+  /* ------------------------------------------------------------
+     Criar JWT tipado corretamente
+  ------------------------------------------------------------- */
+
+  const token = jwt.sign(
+    {
+      provider: 'amagov',
+      ...citizen,
+    } satisfies Omit<AmaJwtPayload, 'iat' | 'exp'>,
+    jwtSecret,
+    { expiresIn: '24h' }
+  );
 
   const cookieStore = await cookies();
 
   cookieStore.set({
     name: 'ama_session',
-    value: Buffer.from(JSON.stringify(sessionPayload)).toString('base64'),
+    value: token,
     httpOnly: true,
-    secure: true,
+    secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
   });

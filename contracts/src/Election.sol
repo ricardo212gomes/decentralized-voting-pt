@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.13;
+pragma solidity ^0.8.20;
 
 contract Election {
     struct Candidate {
@@ -9,21 +9,24 @@ contract Election {
         uint256 voteCount;
     }
 
-    address public immutable backendSigner;
-    mapping(bytes32 => bool) public isWhitelisted;
+    // ============ STORAGE ============
     mapping(bytes32 => bool) public hasVoted;
-
     Candidate[] private candidates;
     uint256 public blankVoteCount;
-    uint256 public immutable votingDeadline;
+    uint256 public immutable deadline;
 
+    address public immutable backendSigner;
+
+    // ============ EVENTS ============
+    event Voted(bytes32 indexed nifHash, uint256 indexed candidateIndex);
+
+    // ============ CONSTRUCTOR ============
     constructor(address _backendSigner) {
         backendSigner = _backendSigner;
 
-        // Set deadline: June 24, 2025 23:59:59 UTC = 1750819199
-        votingDeadline = 1750819199;
+        // June 24, 2026 23:59:59 UTC
+        deadline = 1782345599;
 
-        // Fixed candidates with detailed proposals and real logo URLs
         candidates.push(Candidate(
             "PSD",
             "O PSD prop\u00F5e uma reforma fiscal progressiva, com foco na redu\u00E7\u00E3o do IRS e IRC, promo\u00E7\u00E3o da inova\u00E7\u00E3o e empreendedorismo, "
@@ -73,54 +76,49 @@ contract Election {
         ));
     }
 
+    // ============ VIEW FUNCTIONS ============
     function getCandidates() external view returns (Candidate[] memory) {
         return candidates;
-    }
-
-    // Only backend can whitelist a hashed email (via signed message)
-    function addToWhitelist(bytes32 emailHash, bytes memory backendSig) public {
-        require(block.timestamp <= votingDeadline, "Voting period has ended");
-        
-        bytes32 messageHash = keccak256(abi.encodePacked(emailHash, "whitelist"));
-        bytes32 ethSignedMessageHash = toEthSignedMessageHash(messageHash);
-        address signer = recoverSigner(ethSignedMessageHash, backendSig);
-
-        require(signer == backendSigner, "Invalid backend signature");
-        isWhitelisted[emailHash] = true;
-    }
-
-    // Vote only if email is whitelisted and hasn't voted before
-    // candidateIndex == type(uint256).max means blank vote
-    function vote(bytes32 emailHash, uint256 candidateIndex) public {
-        require(block.timestamp <= votingDeadline, "Voting period has ended");
-        require(isWhitelisted[emailHash], "Not whitelisted");
-        require(!hasVoted[emailHash], "Already voted");
-
-        if (candidateIndex == type(uint256).max) {
-            blankVoteCount += 1;
-        } else {
-            require(candidateIndex < candidates.length, "Invalid candidate index");
-
-            candidates[candidateIndex].voteCount += 1;
-        }
-
-        hasVoted[emailHash] = true;
-    }
-
-    function isEmailWhitelisted(bytes32 emailHash) external view returns (bool) {
-        return isWhitelisted[emailHash];
-    }
-
-    function canVote(bytes32 emailHash) public view returns (bool) {
-        return isWhitelisted[emailHash] && !hasVoted[emailHash];
     }
 
     function getBlankVotes() external view returns (uint256) {
         return blankVoteCount;
     }
 
-    // ============ Helper methods for ECDSA ============
+    function canVote(bytes32 nifHash) external view returns (bool) {
+        return !hasVoted[nifHash] && block.timestamp <= deadline;
+    }
 
+    // ============ VOTING LOGIC ============
+    /**
+     * @param nifHash Hash do NIF do votante
+     * @param candidateIndex Índice do candidato ou type(uint256).max para voto em branco
+     * @param backendSig Assinatura do backend sobre o nifHash
+     */
+    function vote(bytes32 nifHash, uint256 candidateIndex, bytes memory backendSig) external {
+        require(block.timestamp <= deadline, "Voting ended");
+        require(!hasVoted[nifHash], "Already voted");
+
+        // ----- Verifica assinatura do backend -----
+        bytes32 messageHash = keccak256(abi.encodePacked(nifHash, "vote"));
+        bytes32 ethSignedMessageHash = toEthSignedMessageHash(messageHash);
+        address signer = recoverSigner(ethSignedMessageHash, backendSig);
+        require(signer == backendSigner, "Invalid backend signature");
+
+        // ----- Marca voto -----
+        hasVoted[nifHash] = true;
+
+        if (candidateIndex == type(uint256).max) {
+            unchecked { blankVoteCount++; }
+        } else {
+            require(candidateIndex < candidates.length, "Invalid candidate");
+            unchecked { candidates[candidateIndex].voteCount++; }
+        }
+
+        emit Voted(nifHash, candidateIndex);
+    }
+
+    // ============ HELPER ECDSA ============
     function toEthSignedMessageHash(bytes32 hash) internal pure returns (bytes32) {
         return keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", hash));
     }

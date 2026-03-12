@@ -1,9 +1,11 @@
 'use client';
+
+import { memo } from 'react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
 const COLORS = ['#264653', '#2a9d8f', '#e9c46a', '#f4a261', '#e76f51', '#9c6644'];
 
-export default function VotePieChart({ data }: { data: { name: string; value: number }[] }) {
+function VotePieChart({ data }: { data: { name: string; value: number }[] }) {
   const hasVotes = data.some(entry => entry.value > 0);
 
   return (
@@ -14,6 +16,8 @@ export default function VotePieChart({ data }: { data: { name: string; value: nu
             <Pie
               dataKey="value"
               isAnimationActive={true}
+              animationDuration={800}
+              animationEasing="ease-out"
               data={data}
               cx="50%"
               cy="50%"
@@ -56,3 +60,5 @@ export default function VotePieChart({ data }: { data: { name: string; value: nu
     </div>
   );
 }
+
+export default memo(VotePieChart);
