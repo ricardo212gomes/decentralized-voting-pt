@@ -12,10 +12,7 @@ import { getDelegatorForSession } from '@/lib/identity';
 import { requireSession } from '@/lib/session';
 import { isAdult } from '@/lib/age';
 
-const electionAddress =
-  process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS as `0x${string}`;
-
-const backendPrivateKey = process.env.WHITELIST_SIGNER_PRIVATE_KEY!;
+const electionAddress = process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS;
 
 export async function POST(req: NextRequest) {
   try {
@@ -33,9 +30,19 @@ export async function POST(req: NextRequest) {
 
     const { candidate } = await req.json();
 
-    if (candidate === undefined) {
+    if (candidate === undefined || candidate === null) {
       return NextResponse.json(
         { error: 'Missing candidate' },
+        { status: 400 }
+      );
+    }
+
+    let candidateIndex: bigint;
+    try {
+      candidateIndex = BigInt(candidate);
+    } catch {
+      return NextResponse.json(
+        { error: 'Invalid candidate' },
         { status: 400 }
       );
     }
@@ -44,10 +51,27 @@ export async function POST(req: NextRequest) {
     const nifHash = hashNif(nif);
 
     // ---------------- Config ----------------
-    const chainId = BigInt(process.env.NEXT_PUBLIC_CHAIN_ID!);
-    const bundlerUrl = process.env.NEXT_PUBLIC_BUNDLER_URL!;
-    const rpcUrl = process.env.NEXT_PUBLIC_JSON_RPC_NODE_PROVIDER!;
-    const paymasterUrl = process.env.NEXT_PUBLIC_PAYMASTER_URL!;
+    const backendPrivateKey = process.env.WHITELIST_SIGNER_PRIVATE_KEY;
+    const chainIdRaw = process.env.NEXT_PUBLIC_CHAIN_ID;
+    const bundlerUrl = process.env.NEXT_PUBLIC_BUNDLER_URL;
+    const rpcUrl = process.env.NEXT_PUBLIC_JSON_RPC_NODE_PROVIDER;
+    const paymasterUrl = process.env.NEXT_PUBLIC_PAYMASTER_URL;
+
+    if (
+      !backendPrivateKey ||
+      !chainIdRaw ||
+      !bundlerUrl ||
+      !rpcUrl ||
+      !paymasterUrl ||
+      !electionAddress
+    ) {
+      return NextResponse.json(
+        { error: 'missing_config' },
+        { status: 500 }
+      );
+    }
+
+    const chainId = BigInt(chainIdRaw);
 
     // ---------------- Identity ----------------
     const delegator = getDelegatorForSession(nif);
@@ -68,12 +92,18 @@ export async function POST(req: NextRequest) {
     const callData = createCallData(
       getFunctionSelector('vote(bytes32,uint256,bytes)'),
       ['bytes32', 'uint256', 'bytes'],
-      [nifHash, BigInt(candidate), backendSignature]
+      [nifHash, candidateIndex, backendSignature]
     );
 
     // ---------------- UserOp ----------------
     const userOp = await smartAccount.createUserOperation(
-      [{ to: electionAddress, value: 0n, data: callData }],
+      [
+        {
+          to: electionAddress as `0x${string}`,
+          value: 0n,
+          data: callData,
+        },
+      ],
       rpcUrl,
       bundlerUrl,
       { eip7702Auth: { chainId } }
