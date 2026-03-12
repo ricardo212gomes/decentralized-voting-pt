@@ -78,4 +78,4 @@ export const electionAbi = [
     ],
     anonymous: false,
   },
-];
+] as const;
