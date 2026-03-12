@@ -91,6 +91,18 @@ export default function Dashboard() {
     return candidates.reduce((sum, c) => sum + c.voteCount, 0n);
   }, [candidates]);
 
+  const chartData = useMemo(() => {
+    if (!candidates) return [];
+
+    return [
+      ...candidates.map((c) => ({
+        name: c.name,
+        value: Number(c.voteCount),
+      })),
+      { name: 'Voto em Branco', value: Number(blankVotes) },
+    ];
+  }, [candidates, blankVotes]);
+
   /* -------- effects -------- */
 
   // Deadline + countdown (live)
@@ -210,13 +222,7 @@ export default function Dashboard() {
             </h2>
 
             <VotePieChart
-              data={[
-                ...candidates.map(c => ({
-                  name: c.name,
-                  value: Number(c.voteCount),
-                })),
-                { name: 'Voto em Branco', value: Number(blankVotes) },
-              ]}
+              data={chartData}
             />
           </div>
         </div>
