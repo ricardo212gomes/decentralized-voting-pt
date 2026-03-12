@@ -1,13 +1,14 @@
 function parseDateParts(value: string): Date | null {
   const trimmed = value.trim();
+  const datePart = trimmed.slice(0, 10);
 
-  if (/^\d{2}-\d{2}-\d{4}$/.test(trimmed)) {
-    const [day, month, year] = trimmed.split('-').map(Number);
+  if (/^\d{2}[-/]\d{2}[-/]\d{4}$/.test(datePart)) {
+    const [day, month, year] = datePart.split(/[-/]/).map(Number);
     return new Date(year, month - 1, day);
   }
 
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    const [year, month, day] = trimmed.split('-').map(Number);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(datePart)) {
+    const [year, month, day] = datePart.split('-').map(Number);
     return new Date(year, month - 1, day);
   }
 
