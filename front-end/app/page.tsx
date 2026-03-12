@@ -7,7 +7,10 @@ export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
   const session = await getSession();
-  const showLocalLogin = process.env.NODE_ENV !== 'production';
+  const vercelEnv = process.env.VERCEL_ENV;
+  const showLocalLogin = vercelEnv
+    ? vercelEnv !== 'production'
+    : process.env.NODE_ENV !== 'production';
 
   if (session) {
     redirect('/dashboard');
