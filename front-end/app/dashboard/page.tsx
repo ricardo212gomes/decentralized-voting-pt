@@ -176,6 +176,7 @@ export default function Dashboard() {
                       <div className="flex justify-between items-center">
                         <h3 className="font-semibold truncate text-gray-900">{c.name}</h3>
                         <button
+                          type="button"
                           onClick={() => setSelectedCandidate(c)}
                           className="text-xs bg-green-600 hover:bg-green-700 text-white rounded px-2 py-0.5"
                         >

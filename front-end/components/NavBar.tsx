@@ -46,6 +46,7 @@ export function NavBar() {
         </div>
 
         <button
+          type="button"
           onClick={logout}
           className="px-4 py-2 rounded hover:bg-red-500 transition text-red-300 hover:text-white cursor-pointer"
         >
