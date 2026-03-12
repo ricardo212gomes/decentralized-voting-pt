@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import type { AppSession } from '@/lib/session-types';
 
 const SessionContext = createContext<AppSession>(null);
@@ -10,7 +10,7 @@ export function SessionProvider({
   children,
 }: {
   session: AppSession;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <SessionContext.Provider value={session}>
