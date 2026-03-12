@@ -23,7 +23,9 @@ function VotePieChart({ data }: { data: { name: string; value: number }[] }) {
               cy="50%"
               outerRadius={120}
               label={({ name, percent, value }) =>
-                value > 0 ? `${name}: ${(percent * 100).toFixed(0)}%` : ''
+                value > 0 && typeof percent === 'number'
+                  ? `${name}: ${(percent * 100).toFixed(0)}%`
+                  : ''
               }
             >
               {data.map((_, index) => (
