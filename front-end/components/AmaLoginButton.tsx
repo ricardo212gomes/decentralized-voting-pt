@@ -27,7 +27,7 @@ export function AmaLoginButton() {
     <button
       type="button"
       onClick={() => (window.location.href = amaAuthUrl)}
-      className="px-6 py-3 rounded-lg bg-blue-700 text-white font-semibold"
+      className="px-6 py-3 rounded-lg bg-blue-700 text-white font-semibold cursor-pointer"
     >
       Entrar com Autenticação.gov
     </button>
