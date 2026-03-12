@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-import type { AmaCitizen, AmaJwtPayload } from '@/lib/auth.ts';
+import type { AmaCitizen, AmaJwtPayload } from '@/lib/session-types';
 
 const ATTRIBUTE_URL =
   'https://preprod.autenticacao.gov.pt/OAuthResourceServer/Api/AttributeManager';
@@ -18,6 +18,22 @@ export async function POST(req: Request) {
 
   if (!accessToken) {
     return NextResponse.json({ error: 'no_token' }, { status: 400 });
+  }
+
+  const jwtSecret = process.env.JWT_SECRET;
+  if (!jwtSecret) {
+    return NextResponse.json(
+      { error: 'missing_jwt_secret' },
+      { status: 500 }
+    );
+  }
+
+  const expiresInSeconds = Number(expiresIn);
+  if (!Number.isFinite(expiresInSeconds) || expiresInSeconds <= 0) {
+    return NextResponse.json(
+      { error: 'invalid_expires_in' },
+      { status: 400 }
+    );
   }
 
   let citizenPartial: Partial<AmaCitizen> = {};
@@ -107,13 +123,13 @@ export async function POST(req: Request) {
       provider: 'amagov',
       ...citizen,
     } satisfies Omit<AmaJwtPayload, 'iat' | 'exp'>,
-    process.env.JWT_SECRET!,
+    jwtSecret,
     {
-      expiresIn: Number(expiresIn), // usar o expiresIn fornecido pela AMA
+      expiresIn: expiresInSeconds, // usar o expiresIn fornecido pela AMA
     }
   );
 
-  const cookieStore = await cookies();
+  const cookieStore = cookies();
 
   cookieStore.set({
     name: 'ama_session',

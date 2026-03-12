@@ -1,10 +1,18 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-import type { AmaCitizen, AmaJwtPayload } from '@/lib/auth.ts';
+import type { AmaCitizen, AmaJwtPayload } from '@/lib/session-types';
 
 export async function POST(req: Request) {
   const body = (await req.json()) as Partial<AmaCitizen>;
+
+  const jwtSecret = process.env.JWT_SECRET;
+  if (!jwtSecret) {
+    return NextResponse.json(
+      { error: 'missing_jwt_secret' },
+      { status: 500 }
+    );
+  }
 
   // 🔎 Validação estrutural
   if (
@@ -36,7 +44,7 @@ export async function POST(req: Request) {
       provider: 'amagov',
       ...citizen,
     } satisfies Omit<AmaJwtPayload, 'iat' | 'exp'>,
-    process.env.JWT_SECRET!,
+    jwtSecret,
     { expiresIn: '24h' }
   );
 
