@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 import type { AmaCitizen, AmaJwtPayload } from '@/lib/session-types';
+import { normalizeBirthDate } from '@/lib/age';
 
 export async function POST(req: Request) {
   const body = (await req.json()) as Partial<AmaCitizen>;
@@ -27,12 +28,20 @@ export async function POST(req: Request) {
     );
   }
 
+  const normalizedBirthDate = normalizeBirthDate(body.dataNascimento);
+  if (!normalizedBirthDate) {
+    return NextResponse.json(
+      { error: 'invalid_birthdate' },
+      { status: 400 }
+    );
+  }
+
   // 🔒 Promote para tipo forte
   const citizen: AmaCitizen = {
     nome: body.nome,
     nif: body.nif,
     nic: body.nic,
-    dataNascimento: body.dataNascimento,
+    dataNascimento: normalizedBirthDate,
   };
 
   /* ------------------------------------------------------------
