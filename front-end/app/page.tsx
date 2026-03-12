@@ -7,6 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
   const session = await getSession();
+  const showLocalLogin = process.env.NODE_ENV !== 'production';
 
   if (session) {
     redirect('/dashboard');
@@ -27,8 +28,10 @@ export default async function HomePage() {
           <span className="text-green-700 font-medium"> descentralização</span>.
         </p>
 
-        <LocalLoginButton />
-        <AmaLoginButton />
+        <div className="flex flex-col items-center gap-4">
+          {showLocalLogin && <LocalLoginButton />}
+          <AmaLoginButton />
+        </div>
       </div>
     </main>
   );

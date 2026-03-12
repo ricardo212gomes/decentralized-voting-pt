@@ -47,7 +47,7 @@ export default function ProposalModal({ candidate, onClose }: ProposalModalProps
           <div className="mt-6 flex justify-end">
             <button
               type="button"
-              className="inline-flex justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
+              className="inline-flex justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 cursor-pointer"
               onClick={onClose}
             >
               Fechar

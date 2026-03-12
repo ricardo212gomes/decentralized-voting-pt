@@ -191,7 +191,7 @@ export default function Vote() {
               <button
                 type="button"
                 onClick={() => setSelectedCandidate(MaxUint256)}
-                className="w-full py-2 rounded-md font-medium text-gray-600 border border-gray-300 hover:bg-gray-100"
+                className="w-full py-2 rounded-md font-medium text-gray-600 border border-gray-300 hover:bg-gray-100 cursor-pointer"
               >
                 Votar em Branco
               </button>
@@ -201,7 +201,7 @@ export default function Vote() {
                   type="button"
                   onClick={handleVote}
                   disabled={selectedCandidate === null}
-                  className="bg-green-700 hover:bg-green-800 text-white font-semibold px-8 py-3 rounded-lg shadow-md disabled:opacity-50"
+                  className="bg-green-700 hover:bg-green-800 text-white font-semibold px-8 py-3 rounded-lg shadow-md disabled:opacity-50 cursor-pointer"
                 >
                   Submeter Voto
                 </button>
