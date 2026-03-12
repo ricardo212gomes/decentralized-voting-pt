@@ -9,6 +9,7 @@ export default function LocalLoginButton() {
   return (
     <>
       <button
+        type="button"
         onClick={() => setOpen(true)}
         className="mt-6 px-6 py-3 rounded-lg bg-green-700 hover:bg-green-800 text-white text-lg font-semibold transition shadow-lg cursor-pointer"
       >
