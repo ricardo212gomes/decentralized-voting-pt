@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { MaxUint256 } from 'ethers';
-import { hashNif } from '@/lib/hash';
 import { useReadContract } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
 import Loading from '@/components/Loading';
@@ -22,11 +21,7 @@ interface Candidate {
 export default function Vote() {
   const session = useSession();
   const nif = session?.user?.nif ?? null;
-
-  const nifHash = useMemo(() => {
-    if (!nif) return null;
-    return hashNif(nif);
-  }, [nif]);
+  const nifHash = session?.user?.nifHash ?? null;
 
   const [error, setError] = useState<string | null>(null);
   const [isVoting, setIsVoting] = useState(false);

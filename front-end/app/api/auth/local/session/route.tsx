@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 import type { AmaCitizen, AmaJwtPayload } from '@/lib/session-types';
 import { normalizeBirthDate } from '@/lib/age';
+import { hashNif } from '@/lib/hash';
 
 export async function POST(req: Request) {
   const body = (await req.json()) as Partial<AmaCitizen>;
@@ -52,6 +53,7 @@ export async function POST(req: Request) {
     {
       provider: 'amagov',
       ...citizen,
+      nifHash: hashNif(citizen.nif),
     } satisfies Omit<AmaJwtPayload, 'iat' | 'exp'>,
     jwtSecret,
     { expiresIn: '24h' }

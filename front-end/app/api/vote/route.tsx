@@ -7,7 +7,6 @@ import {
   CandidePaymaster,
 } from 'abstractionkit';
 import { Wallet, keccak256, solidityPacked, toBeArray } from 'ethers';
-import { hashNif } from '@/lib/hash';
 import { getDelegatorForSession } from '@/lib/identity';
 import { requireSession } from '@/lib/session';
 import { isAdult } from '@/lib/age';
@@ -47,7 +46,7 @@ export async function POST(req: NextRequest) {
     }
 
     const nif = session.user.nif;
-    const nifHash = hashNif(nif);
+    const nifHash = session.user.nifHash;
 
     // ---------------- Config ----------------
     const backendPrivateKey = process.env.WHITELIST_SIGNER_PRIVATE_KEY;
