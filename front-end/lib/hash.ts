@@ -2,9 +2,7 @@ import 'server-only';
 import { keccak256, solidityPacked } from 'ethers';
 
 export function hashNif(nif: string): `0x${string}` {
-  const pepper =
-    process.env.NIF_HASH_PEPPER ??
-    process.env.DELEGATOR_MASTER_SECRET;
+  const pepper = process.env.NIF_HASH_PEPPER;
 
   if (!pepper) {
     throw new Error('missing_nif_hash_pepper');
