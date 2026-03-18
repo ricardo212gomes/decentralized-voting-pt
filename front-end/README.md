@@ -1,36 +1,113 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Voto Livre Front-end
 
-## Getting Started
+Front-end da plataforma de votacao construida com Next.js. Esta aplicacao trata da autenticacao do eleitor, leitura do estado da eleicao e submissao do voto para o contrato inteligente.
 
-First, run the development server:
+## O que faz
+
+- Permite login com Autenticacao.gov e login local de simulacao em ambiente nao produtivo
+- Cria uma sessao JWT com dados do eleitor e `nifHash`
+- Mostra o painel da eleicao com candidatos, contagem e deadline
+- Submete votos atraves da route API `/api/vote`
+- Integra com conta delegada, bundler e paymaster para enviar a operacao on-chain
+
+## Stack
+
+- Next.js 16 com App Router
+- React 19
+- `wagmi` e `ethers` para leitura e interacao com blockchain
+- `abstractionkit` para fluxo de account abstraction / EIP-7702
+- JWT em cookie `httpOnly` para sessao do utilizador
+
+## Estrutura relevante
+
+- `app/page.tsx`: landing page e entrada para autenticacao
+- `app/dashboard/page.tsx`: painel publico da eleicao
+- `app/vote/page.tsx`: interface de votacao
+- `app/api/auth/*`: criacao e destruicao de sessao
+- `app/api/vote/route.tsx`: validacao e envio do voto
+- `lib/hash.ts`: geracao do `nifHash`
+- `lib/identity.ts`: derivacao da identidade delegada usada para assinar
+
+## Requisitos
+
+- Node.js
+- npm
+- Um contrato de eleicao ja publicado
+- Endpoints configurados para RPC, bundler e paymaster
+
+## Setup
+
+Instala dependencias:
+
+```bash
+npm install
+```
+
+Cria o ficheiro de ambiente local:
+
+```bash
+cp .env.example .env.local
+```
+
+Preenche os valores em `.env.local` antes de arrancar a app.
+
+## Variaveis de ambiente
+
+### Segredos do servidor
+
+- `JWT_SECRET`: assina a cookie de sessao
+- `DELEGATOR_MASTER_SECRET`: segredo mestre usado para derivar a identidade delegada por eleitor
+- `NIF_HASH_PEPPER`: segredo dedicado ao hashing do NIF
+- `WHITELIST_SIGNER_PRIVATE_KEY`: chave privada do backend que assina a autorizacao usada no voto
+
+### Configuracao publica / runtime
+
+- `NEXT_PUBLIC_CMD_CLIENT_ID`: client id usado na autenticacao
+- `NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS`: endereco do contrato da eleicao
+- `NEXT_PUBLIC_JSON_RPC_NODE_PROVIDER`: endpoint RPC da chain
+- `NEXT_PUBLIC_BUNDLER_URL`: endpoint do bundler
+- `NEXT_PUBLIC_PAYMASTER_URL`: endpoint do paymaster
+- `NEXT_PUBLIC_CHAIN_ID`: chain id da rede
+
+## Nota de seguranca
+
+`NIF_HASH_PEPPER` e `DELEGATOR_MASTER_SECRET` devem ser valores diferentes.
+
+- `NIF_HASH_PEPPER` protege o hash do NIF usado pela aplicacao
+- `DELEGATOR_MASTER_SECRET` deriva a identidade delegada usada para assinar o voto
+
+Nao reutilizes o mesmo valor para os dois casos. Se o `NIF_HASH_PEPPER` mudar, o `nifHash` calculado para sessoes novas tambem muda. Se o `DELEGATOR_MASTER_SECRET` mudar, as identidades derivadas deixam de coincidir com as anteriores.
+
+## Correr em desenvolvimento
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abre `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run dev
+npm run build
+npm run start
+npm run lint
+```
 
-## Learn More
+## Fluxo da aplicacao
 
-To learn more about Next.js, take a look at the following resources:
+1. O utilizador autentica-se por AMA ou login local.
+2. O backend cria uma sessao JWT com os dados do eleitor e o `nifHash`.
+3. O dashboard le o contrato e mostra candidatos, votos e deadline.
+4. Na pagina de voto, a app valida a sessao e a idade do eleitor.
+5. A route `/api/vote` deriva a identidade delegada, prepara a operacao e envia o voto on-chain.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Ambientes
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- O login local de simulacao so aparece fora de producao
+- A autenticacao AMA nesta implementacao usa o endpoint preprod de atributos
 
-## Deploy on Vercel
+## Desenvolvimento
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+O projeto usa `next/font` com Geist. Em ambientes sem acesso a rede, o `build` pode falhar ao tentar obter as fontes da Google Fonts.
