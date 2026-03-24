@@ -1,66 +1,122 @@
-## Foundry
+# Contracts
 
-**Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**
+Smart contracts e scripts Foundry do projeto de votacao.
 
-Foundry consists of:
+## Stack
 
--   **Forge**: Ethereum testing framework (like Truffle, Hardhat and DappTools).
--   **Cast**: Swiss army knife for interacting with EVM smart contracts, sending transactions and getting chain data.
--   **Anvil**: Local Ethereum node, akin to Ganache, Hardhat Network.
--   **Chisel**: Fast, utilitarian, and verbose solidity REPL.
+- Foundry
+- Solidity `0.8.20`
+- OpenZeppelin `ECDSA` e `EIP712`
 
-## Documentation
+## Estrutura
 
-https://book.getfoundry.sh/
+- `contracts/src/Election.sol`: contrato principal da eleicao
+- `contracts/script/Election.s.sol`: script de deploy
+- `contracts/test/Election.t.sol`: testes do contrato
 
-## Usage
+## Requisitos
 
-### Build
+- Foundry instalado
+- RPC endpoint para a rede alvo
+- Uma private key com fundos na rede onde vais fazer deploy
 
-```shell
-$ forge build
+## Comandos base
+
+Build:
+
+```bash
+cd contracts
+forge build
 ```
 
-### Test
+Testes:
 
-```shell
-$ forge test
+```bash
+cd contracts
+forge test
 ```
 
-### Format
+## RPC aliases
 
-```shell
-$ forge fmt
+Os aliases estao configurados em [contracts/foundry.toml](/home/ricardo-gomes/Work/decentralized-voting-pt/contracts/foundry.toml):
+
+- `anvil`: `http://127.0.0.1:8545`
+- `sepolia`: usa `SEPOLIA_RPC_URL`
+
+## Deploy local com Anvil
+
+1. Arranca um node local:
+
+```bash
+anvil
 ```
 
-### Gas Snapshots
+2. Noutra shell, faz deploy:
 
-```shell
-$ forge snapshot
+```bash
+cd contracts
+
+forge script script/Election.s.sol:ElectionScript \
+  --rpc-url anvil \
+  --broadcast \
+  --private-key <private-key-do-anvil>
 ```
 
-### Anvil
+O script usa a conta do `--private-key` para duas coisas:
 
-```shell
-$ anvil
+- pagar o deploy
+- definir o `backendSigner` no construtor
+
+No fim, o script imprime:
+
+- `Election deployed at: ...`
+- `Backend signer: ...`
+- `Chain ID: ...`
+
+## Deploy em Sepolia
+
+Podes usar diretamente o RPC URL:
+
+```bash
+cd contracts
+
+forge script script/Election.s.sol:ElectionScript \
+  --rpc-url https://ethereum-sepolia-rpc.publicnode.com \
+  --broadcast \
+  --private-key <private-key-da-tua-conta> \
+  --chain-id 11155111
 ```
 
-### Deploy
+Ou usar o alias `sepolia`:
 
-```shell
-$ forge script script/Election.s.sol:ElectionScript --rpc-url <your_rpc_url> --private-key <your_private_key>
+```bash
+cd contracts
+
+export SEPOLIA_RPC_URL=https://ethereum-sepolia-rpc.publicnode.com
+
+forge script script/Election.s.sol:ElectionScript \
+  --rpc-url sepolia \
+  --broadcast \
+  --private-key <private-key-da-tua-conta> \
+  --chain-id 11155111
 ```
 
-### Cast
+## Nota importante sobre private keys
 
-```shell
-$ cast <subcommand>
+- A private key passada em `--private-key` e a conta que faz o deploy
+- Essa mesma conta fica tambem registada como `backendSigner` do contrato
+- Nao uses a private key default do Anvil em Sepolia ou noutra rede publica
+
+## Verificar o contrato deployado
+
+Depois do deploy, podes confirmar que existe codigo no endereco:
+
+```bash
+cast code <contract-address> --rpc-url <rpc-url>
 ```
 
-### Help
+E podes testar uma leitura simples:
 
-```shell
-$ forge --help
-$ anvil --help
-$ cast --help
+```bash
+cast call <contract-address> "backendSigner()(address)" --rpc-url <rpc-url>
 ```
