@@ -36,13 +36,6 @@ cd contracts
 forge test
 ```
 
-## RPC aliases
-
-Os aliases estao configurados em [contracts/foundry.toml](/home/ricardo-gomes/Work/decentralized-voting-pt/contracts/foundry.toml):
-
-- `anvil`: `http://127.0.0.1:8545`
-- `sepolia`: usa `SEPOLIA_RPC_URL`
-
 ## Deploy local com Anvil
 
 1. Arranca um node local:
@@ -57,7 +50,7 @@ anvil
 cd contracts
 
 forge script script/Election.s.sol:ElectionScript \
-  --rpc-url anvil \
+  --rpc-url http://127.0.0.1:8545 \
   --broadcast \
   --private-key <private-key-do-anvil>
 ```
@@ -75,27 +68,11 @@ No fim, o script imprime:
 
 ## Deploy em Sepolia
 
-Podes usar diretamente o RPC URL:
-
 ```bash
 cd contracts
 
 forge script script/Election.s.sol:ElectionScript \
   --rpc-url https://ethereum-sepolia-rpc.publicnode.com \
-  --broadcast \
-  --private-key <private-key-da-tua-conta> \
-  --chain-id 11155111
-```
-
-Ou usar o alias `sepolia`:
-
-```bash
-cd contracts
-
-export SEPOLIA_RPC_URL=https://ethereum-sepolia-rpc.publicnode.com
-
-forge script script/Election.s.sol:ElectionScript \
-  --rpc-url sepolia \
   --broadcast \
   --private-key <private-key-da-tua-conta> \
   --chain-id 11155111
