@@ -5,8 +5,13 @@ export interface AmaCitizen {
   dataNascimento: string;
 }
 
+export interface AppUser extends AmaCitizen {
+  nifHash: `0x${string}`;
+}
+
 export interface AmaJwtPayload extends AmaCitizen {
   provider: 'amagov';
+  nifHash?: `0x${string}`;
   iat: number;
   exp: number;
 }
@@ -14,6 +19,6 @@ export interface AmaJwtPayload extends AmaCitizen {
 export type AppSession =
   | {
       provider: 'amagov';
-      user: AmaCitizen;
+      user: AppUser;
     }
   | null;

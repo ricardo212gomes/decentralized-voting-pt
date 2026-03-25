@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.20;
 
-contract Election {
+import {ECDSA} from "openzeppelin-contracts/contracts/utils/cryptography/ECDSA.sol";
+import {EIP712} from "openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol";
+
+contract Election is EIP712 {
+    bytes32 private constant VOTE_AUTHORIZATION_TYPEHASH =
+        keccak256(
+            "VoteAuthorization(bytes32 nifHash,uint256 candidateIndex,address voter,uint256 expiry)"
+        );
+
     struct Candidate {
         string name;
         string proposal;
@@ -21,7 +29,7 @@ contract Election {
     event Voted(bytes32 indexed nifHash, uint256 indexed candidateIndex);
 
     // ============ CONSTRUCTOR ============
-    constructor(address _backendSigner) {
+    constructor(address _backendSigner) EIP712("Election", "1") {
         backendSigner = _backendSigner;
 
         // June 24, 2026 23:59:59 UTC
@@ -89,20 +97,39 @@ contract Election {
         return !hasVoted[nifHash] && block.timestamp <= deadline;
     }
 
+    function DOMAIN_SEPARATOR() external view returns (bytes32) {
+        return _domainSeparatorV4();
+    }
+
     // ============ VOTING LOGIC ============
     /**
      * @param nifHash Hash do NIF do votante
      * @param candidateIndex Índice do candidato ou type(uint256).max para voto em branco
-     * @param backendSig Assinatura do backend sobre o nifHash
+     * @param expiry Timestamp limite para usar a autorização do backend
+     * @param backendSig Assinatura EIP-712 do backend sobre os dados do voto
      */
-    function vote(bytes32 nifHash, uint256 candidateIndex, bytes memory backendSig) external {
+    function vote(
+        bytes32 nifHash,
+        uint256 candidateIndex,
+        uint256 expiry,
+        bytes memory backendSig
+    ) external {
         require(block.timestamp <= deadline, "Voting ended");
+        require(block.timestamp <= expiry, "Authorization expired");
         require(!hasVoted[nifHash], "Already voted");
 
         // ----- Verifica assinatura do backend -----
-        bytes32 messageHash = keccak256(abi.encodePacked(nifHash, "vote"));
-        bytes32 ethSignedMessageHash = toEthSignedMessageHash(messageHash);
-        address signer = recoverSigner(ethSignedMessageHash, backendSig);
+        bytes32 structHash = keccak256(
+            abi.encode(
+                VOTE_AUTHORIZATION_TYPEHASH,
+                nifHash,
+                candidateIndex,
+                msg.sender,
+                expiry
+            )
+        );
+        bytes32 digest = _hashTypedDataV4(structHash);
+        address signer = ECDSA.recover(digest, backendSig);
         require(signer == backendSigner, "Invalid backend signature");
 
         // ----- Marca voto -----
@@ -116,26 +143,5 @@ contract Election {
         }
 
         emit Voted(nifHash, candidateIndex);
-    }
-
-    // ============ HELPER ECDSA ============
-    function toEthSignedMessageHash(bytes32 hash) internal pure returns (bytes32) {
-        return keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", hash));
-    }
-
-    function recoverSigner(bytes32 ethSignedMessageHash, bytes memory signature) internal pure returns (address) {
-        require(signature.length == 65, "Invalid signature length");
-
-        bytes32 r;
-        bytes32 s;
-        uint8 v;
-
-        assembly {
-            r := mload(add(signature, 32))
-            s := mload(add(signature, 64))
-            v := byte(0, mload(add(signature, 96)))
-        }
-
-        return ecrecover(ethSignedMessageHash, v, r, s);
     }
 }

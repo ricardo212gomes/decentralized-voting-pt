@@ -6,11 +6,11 @@ import {
   createAndSignEip7702DelegationAuthorization,
   CandidePaymaster,
 } from 'abstractionkit';
-import { Wallet, keccak256, solidityPacked, toBeArray } from 'ethers';
-import { hashNif } from '@/lib/hash';
+import { Interface, JsonRpcProvider, Wallet, parseEther } from 'ethers';
 import { getDelegatorForSession } from '@/lib/identity';
 import { requireSession } from '@/lib/session';
 import { isAdult } from '@/lib/age';
+import { electionAbi } from '@/app/abi/electionAbi';
 
 const electionAddress = process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS;
 
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
     }
 
     const nif = session.user.nif;
-    const nifHash = hashNif(nif);
+    const nifHash = session.user.nifHash;
 
     // ---------------- Config ----------------
     const backendPrivateKey = process.env.WHITELIST_SIGNER_PRIVATE_KEY;
@@ -55,13 +55,12 @@ export async function POST(req: NextRequest) {
     const bundlerUrl = process.env.NEXT_PUBLIC_BUNDLER_URL;
     const rpcUrl = process.env.NEXT_PUBLIC_JSON_RPC_NODE_PROVIDER;
     const paymasterUrl = process.env.NEXT_PUBLIC_PAYMASTER_URL;
+    const voteExecutionMode = process.env.VOTE_EXECUTION_MODE;
 
     if (
       !backendPrivateKey ||
       !chainIdRaw ||
-      !bundlerUrl ||
       !rpcUrl ||
-      !paymasterUrl ||
       !electionAddress
     ) {
       return NextResponse.json(
@@ -71,6 +70,13 @@ export async function POST(req: NextRequest) {
     }
 
     const chainId = BigInt(chainIdRaw);
+    const typedDataChainId = Number(chainIdRaw);
+    if (!Number.isSafeInteger(typedDataChainId) || typedDataChainId <= 0) {
+      return NextResponse.json(
+        { error: 'invalid_chain_id' },
+        { status: 500 }
+      );
+    }
 
     // ---------------- Identity ----------------
     const delegator = getDelegatorForSession(nif);
@@ -78,21 +84,84 @@ export async function POST(req: NextRequest) {
 
     // ---------------- Backend signature ----------------
     const backendWallet = new Wallet(backendPrivateKey);
+    const authorizationExpiry = BigInt(Math.floor(Date.now() / 1000) + 5 * 60);
 
-    const messageHash = keccak256(
-      solidityPacked(['bytes32', 'string'], [nifHash, 'vote'])
-    );
-
-    const backendSignature = await backendWallet.signMessage(
-      toBeArray(messageHash)
+    const backendSignature = await backendWallet.signTypedData(
+      {
+        name: 'Election',
+        version: '1',
+        chainId: typedDataChainId,
+        verifyingContract: electionAddress as `0x${string}`,
+      },
+      {
+        VoteAuthorization: [
+          { name: 'nifHash', type: 'bytes32' },
+          { name: 'candidateIndex', type: 'uint256' },
+          { name: 'voter', type: 'address' },
+          { name: 'expiry', type: 'uint256' },
+        ],
+      },
+      {
+        nifHash,
+        candidateIndex,
+        voter: delegator.address,
+        expiry: authorizationExpiry,
+      }
     );
 
     // ---------------- Call data ----------------
     const callData = createCallData(
-      getFunctionSelector('vote(bytes32,uint256,bytes)'),
-      ['bytes32', 'uint256', 'bytes'],
-      [nifHash, candidateIndex, backendSignature]
+      getFunctionSelector('vote(bytes32,uint256,uint256,bytes)'),
+      ['bytes32', 'uint256', 'uint256', 'bytes'],
+      [nifHash, candidateIndex, authorizationExpiry, backendSignature]
     );
+
+    const shouldUseDirectMode =
+      voteExecutionMode === 'direct' ||
+      (!voteExecutionMode && (!bundlerUrl || !paymasterUrl));
+
+    if (shouldUseDirectMode) {
+      const provider = new JsonRpcProvider(rpcUrl);
+      const delegatorWallet = new Wallet(delegator.privateKey, provider);
+      const fundedBackendWallet = backendWallet.connect(provider);
+      const contractInterface = new Interface(electionAbi);
+      const minimumBalance = parseEther('0.001');
+      const topUpAmount = parseEther('0.01');
+      const delegatorBalance = await provider.getBalance(delegator.address);
+
+      if (delegatorBalance < minimumBalance) {
+        const topUpTx = await fundedBackendWallet.sendTransaction({
+          to: delegator.address,
+          value: topUpAmount,
+        });
+
+        await topUpTx.wait();
+      }
+
+      const tx = await delegatorWallet.sendTransaction({
+        to: electionAddress as `0x${string}`,
+        data: contractInterface.encodeFunctionData('vote', [
+          nifHash,
+          candidateIndex,
+          authorizationExpiry,
+          backendSignature,
+        ]),
+      });
+      const receipt = await tx.wait();
+
+      if (!receipt || receipt.status !== 1) {
+        throw new Error('Vote transaction failed');
+      }
+
+      return NextResponse.json({ success: true, mode: 'direct' });
+    }
+
+    if (!bundlerUrl || !paymasterUrl) {
+      return NextResponse.json(
+        { error: 'missing_aa_config' },
+        { status: 500 }
+      );
+    }
 
     // ---------------- UserOp ----------------
     const userOp = await smartAccount.createUserOperation(
