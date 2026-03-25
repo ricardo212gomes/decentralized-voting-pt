@@ -1,22 +1,17 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Image from 'next/image';
 import { MaxUint256 } from 'ethers';
 import { useReadContract } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
 import Loading from '@/components/Loading';
 import { isAdult } from '@/lib/age';
+import { Candidate, enrichCandidates, OnchainCandidate } from '@/lib/candidateMeta';
 import { useSession } from '@/components/SessionProvider';
 
 const electionAddress =
   process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS as `0x${string}`;
-
-interface Candidate {
-  name: string;
-  voteCount: bigint;
-  proposal: string;
-  imageURL: string;
-}
 
 export default function Vote() {
   const session = useSession();
@@ -61,9 +56,13 @@ export default function Vote() {
     functionName: 'getCandidates',
   });
 
-  const candidates: Candidate[] = Array.isArray(candidatesData)
-    ? (candidatesData as Candidate[])
-    : [];
+  const candidates = useMemo(
+    () =>
+      Array.isArray(candidatesData)
+        ? enrichCandidates(candidatesData as OnchainCandidate[])
+        : [],
+    [candidatesData]
+  );
 
   /* ---------------- Deadline ---------------- */
 
@@ -263,9 +262,11 @@ function CandidateList({
             }`}
           >
             <div className="flex items-center gap-4">
-              <img
-                src={c.imageURL}
+              <Image
+                src={c.imageSrc}
                 alt={c.name}
+                width={64}
+                height={64}
                 className="max-w-[64px] max-h-[64px] object-contain"
               />
               <div>

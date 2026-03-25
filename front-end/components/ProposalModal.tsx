@@ -1,13 +1,9 @@
 'use client';
 
 import { Fragment } from 'react';
+import Image from 'next/image';
 import { Dialog, DialogPanel, DialogTitle, Transition } from '@headlessui/react';
-
-interface Candidate {
-  name: string;
-  proposal: string;
-  imageURL: string;
-}
+import { Candidate } from '@/lib/candidateMeta';
 
 interface ProposalModalProps {
   candidate: Candidate | null;
@@ -34,9 +30,11 @@ export default function ProposalModal({ candidate, onClose }: ProposalModalProps
           </DialogTitle>
 
           <div className="mt-4">
-            <img
-              src={candidate.imageURL}
+            <Image
+              src={candidate.imageSrc}
               alt={candidate.name}
+              width={320}
+              height={192}
               className="w-full h-48 object-contain rounded-md mb-4"
             />
             <p className="text-sm text-gray-700 whitespace-pre-line">

@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Image from 'next/image';
 import { useReadContract } from 'wagmi';
 import dynamic from 'next/dynamic';
 import Loading from '@/components/Loading';
 import ProposalModal from '@/components/ProposalModal';
+import { Candidate, enrichCandidates, OnchainCandidate } from '@/lib/candidateMeta';
 import { electionAbi } from '../abi/electionAbi';
 
 const electionAddress =
@@ -13,13 +15,6 @@ const electionAddress =
 const VotePieChart = dynamic(() => import('@/components/VotePieChart'), {
   ssr: false,
 });
-
-interface Candidate {
-  name: string;
-  proposal: string;
-  imageURL: string;
-  voteCount: bigint;
-}
 
 /* ---------------- helpers ---------------- */
 
@@ -81,7 +76,13 @@ export default function Dashboard() {
     functionName: 'getBlankVotes',
   }) as { data?: bigint };
 
-  const candidates = candidatesRaw as Candidate[] | undefined;
+  const candidates = useMemo(
+    () =>
+      Array.isArray(candidatesRaw)
+        ? enrichCandidates(candidatesRaw as OnchainCandidate[])
+        : undefined,
+    [candidatesRaw]
+  );
   const blankVotes = blankVotesRaw ?? 0n;
 
   /* -------- derived state -------- */
@@ -178,9 +179,11 @@ export default function Dashboard() {
 
                 return (
                   <li key={idx} className="py-3 flex gap-3 items-center">
-                    <img
-                      src={c.imageURL}
+                    <Image
+                      src={c.imageSrc}
                       alt={c.name}
+                      width={40}
+                      height={40}
                       className="w-10 h-10 object-contain rounded"
                     />
 
