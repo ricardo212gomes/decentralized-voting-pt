@@ -12,6 +12,7 @@ import { useSession } from '@/components/SessionProvider';
 
 const electionAddress =
   process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS as `0x${string}`;
+const BLANK_VOTE_ID = MaxUint256;
 
 export default function Vote() {
   const session = useSession();
@@ -23,6 +24,7 @@ export default function Vote() {
   const [hasJustVoted, setHasJustVoted] = useState(false);
   const [selectedCandidate, setSelectedCandidate] =
     useState<bigint | null>(null);
+  const isBlankVoteSelected = selectedCandidate === BLANK_VOTE_ID;
 
   const [hasDeadlinePassed, setHasDeadlinePassed] = useState(false);
   const [isDeadlineLoaded, setIsDeadlineLoaded] = useState(false);
@@ -184,8 +186,13 @@ export default function Vote() {
 
               <button
                 type="button"
-                onClick={() => setSelectedCandidate(MaxUint256)}
-                className="w-full py-2 rounded-md font-medium text-gray-600 border border-gray-300 hover:bg-gray-100 cursor-pointer"
+                aria-pressed={isBlankVoteSelected}
+                onClick={() => setSelectedCandidate(BLANK_VOTE_ID)}
+                className={`w-full py-2 rounded-md font-medium border transition-all cursor-pointer ${
+                  isBlankVoteSelected
+                    ? 'border-green-700 bg-green-100 text-green-900'
+                    : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-100'
+                }`}
               >
                 Votar em Branco
               </button>
