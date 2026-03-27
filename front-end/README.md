@@ -65,8 +65,8 @@ Preenche os valores em `.env.local` antes de arrancar a app.
 - `NEXT_PUBLIC_CMD_CLIENT_ID`: client id usado na autenticacao
 - `NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS`: endereco do contrato da eleicao
 - `NEXT_PUBLIC_JSON_RPC_NODE_PROVIDER`: endpoint RPC da chain
-- `NEXT_PUBLIC_BUNDLER_URL`: endpoint do bundler
-- `NEXT_PUBLIC_PAYMASTER_URL`: endpoint do paymaster
+- `NEXT_PUBLIC_BUNDLER_URL`: endpoint do bundler, necessario fora de Anvil
+- `NEXT_PUBLIC_PAYMASTER_URL`: endpoint do paymaster, necessario fora de Anvil
 - `NEXT_PUBLIC_CHAIN_ID`: chain id da rede
 
 ## Nota de seguranca
@@ -101,7 +101,8 @@ npm run lint
 2. O backend cria uma sessao JWT com os dados do eleitor e o `nifHash`.
 3. O dashboard le o contrato e mostra candidatos, votos e deadline.
 4. Na pagina de voto, a app valida a sessao e a idade do eleitor.
-5. A route `/api/vote` deriva a identidade delegada, prepara a operacao e envia o voto on-chain.
+5. A route `/api/vote` deriva a identidade delegada, deteta a chain via RPC e envia o voto on-chain.
+6. Em Anvil a submissao e direta. Nas restantes redes, a app usa bundler e paymaster.
 
 ## Ambientes
 

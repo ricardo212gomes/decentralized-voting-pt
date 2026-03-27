@@ -7,6 +7,7 @@ import {
   CandidePaymaster,
 } from 'abstractionkit';
 import { Interface, JsonRpcProvider, Wallet, parseEther } from 'ethers';
+import { anvil } from 'viem/chains';
 import { getDelegatorForSession } from '@/lib/identity';
 import { requireSession } from '@/lib/session';
 import { isAdult } from '@/lib/age';
@@ -51,26 +52,22 @@ export async function POST(req: NextRequest) {
 
     // ---------------- Config ----------------
     const backendPrivateKey = process.env.WHITELIST_SIGNER_PRIVATE_KEY;
-    const chainIdRaw = process.env.NEXT_PUBLIC_CHAIN_ID;
     const bundlerUrl = process.env.NEXT_PUBLIC_BUNDLER_URL;
     const rpcUrl = process.env.NEXT_PUBLIC_JSON_RPC_NODE_PROVIDER;
     const paymasterUrl = process.env.NEXT_PUBLIC_PAYMASTER_URL;
-    const voteExecutionMode = process.env.VOTE_EXECUTION_MODE;
 
-    if (
-      !backendPrivateKey ||
-      !chainIdRaw ||
-      !rpcUrl ||
-      !electionAddress
-    ) {
+    if (!backendPrivateKey || !rpcUrl || !electionAddress) {
       return NextResponse.json(
         { error: 'missing_config' },
         { status: 500 }
       );
     }
 
-    const chainId = BigInt(chainIdRaw);
-    const typedDataChainId = Number(chainIdRaw);
+    const provider = new JsonRpcProvider(rpcUrl);
+    const network = await provider.getNetwork();
+    const chainId = network.chainId;
+    const typedDataChainId = Number(chainId);
+
     if (!Number.isSafeInteger(typedDataChainId) || typedDataChainId <= 0) {
       return NextResponse.json(
         { error: 'invalid_chain_id' },
@@ -116,12 +113,9 @@ export async function POST(req: NextRequest) {
       [nifHash, candidateIndex, authorizationExpiry, backendSignature]
     );
 
-    const shouldUseDirectMode =
-      voteExecutionMode === 'direct' ||
-      (!voteExecutionMode && (!bundlerUrl || !paymasterUrl));
+    const shouldUseDirectMode = chainId === BigInt(anvil.id);
 
     if (shouldUseDirectMode) {
-      const provider = new JsonRpcProvider(rpcUrl);
       const delegatorWallet = new Wallet(delegator.privateKey, provider);
       const fundedBackendWallet = backendWallet.connect(provider);
       const contractInterface = new Interface(electionAbi);
