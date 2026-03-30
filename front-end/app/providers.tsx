@@ -22,6 +22,8 @@ function getConfiguredChain(): Chain {
     return sepolia;
   }
 
+  // Fall back to a minimal custom chain definition so the app can still read
+  // from any EVM-compatible network that is not bundled by viem.
   return defineChain({
     id: chainId,
     name: `Configured Chain ${chainId}`,
@@ -47,10 +49,10 @@ const config = createConfig({
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
-      <WagmiProvider config={config}>
-        <QueryClientProvider client={queryClient}>
-          {children}
-        </QueryClientProvider>
-      </WagmiProvider>
+    <WagmiProvider config={config}>
+      <QueryClientProvider client={queryClient}>
+        {children}
+      </QueryClientProvider>
+    </WagmiProvider>
   );
 }

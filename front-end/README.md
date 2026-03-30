@@ -1,90 +1,91 @@
 # Voto Livre Front-end
 
-Front-end da plataforma de votacao construida com Next.js. Esta aplicacao trata da autenticacao do eleitor, leitura do estado da eleicao e submissao do voto para o contrato inteligente.
+Next.js front-end for the voting platform. This application handles voter authentication, election state reads, and vote submission to the smart contract.
 
-## O que faz
+## What It Does
 
-- Permite login com Autenticacao.gov e login local de simulacao em ambiente nao produtivo
-- Cria uma sessao JWT com dados do eleitor e `nifHash`
-- Mostra o painel da eleicao com candidatos, contagem e deadline
-- Submete votos atraves da route API `/api/vote`
-- Integra com conta delegada, bundler e paymaster para enviar a operacao on-chain
+- Supports login with Autenticacao.gov and local simulation login in non-production environments
+- Creates a JWT session with voter data and `nifHash`
+- Shows the election dashboard with candidates, counts, and deadline
+- Submits votes through the `/api/vote` API route
+- Integrates with a delegated account, bundler, and paymaster to send the on-chain operation
 
 ## Stack
 
-- Next.js 16 com App Router
+- Next.js 16 with App Router
 - React 19
-- `wagmi` e `ethers` para leitura e interacao com blockchain
-- `abstractionkit` para fluxo de account abstraction / EIP-7702
-- JWT em cookie `httpOnly` para sessao do utilizador
+- `wagmi` and `ethers` for blockchain reads and interaction
+- `abstractionkit` for the account abstraction / EIP-7702 flow
+- JWT in an `httpOnly` cookie for the user session
 
-## Estrutura relevante
+## Relevant Structure
 
-- `app/page.tsx`: landing page e entrada para autenticacao
-- `app/dashboard/page.tsx`: painel publico da eleicao
-- `app/vote/page.tsx`: interface de votacao
-- `app/api/auth/*`: criacao e destruicao de sessao
-- `app/api/vote/route.tsx`: validacao e envio do voto
-- `lib/hash.ts`: geracao do `nifHash`
-- `lib/identity.ts`: derivacao da identidade delegada usada para assinar
+- `app/page.tsx`: landing page and authentication entry point
+- `app/dashboard/page.tsx`: public election dashboard
+- `app/vote/page.tsx`: voting interface
+- `app/api/auth/*`: session creation and destruction
+- `app/api/vote/route.tsx`: vote validation and submission
+- `lib/hash.ts`: `nifHash` generation
+- `lib/identity.ts`: delegated identity derivation used for signing
 
-## Requisitos
+## Requirements
 
 - Node.js
 - npm
-- Um contrato de eleicao ja publicado
-- Endpoints configurados para RPC, bundler e paymaster
+- A deployed election contract
+- A configured RPC endpoint
+- Bundler and paymaster endpoints if the network is not Anvil
 
 ## Setup
 
-Instala dependencias:
+Install dependencies:
 
 ```bash
 npm install
 ```
 
-Cria o ficheiro de ambiente local:
+Create the local environment file:
 
 ```bash
 cp .env.example .env.local
 ```
 
-Preenche os valores em `.env.local` antes de arrancar a app.
+Fill in the values in `.env.local` before starting the app.
 
-## Variaveis de ambiente
+## Environment Variables
 
-### Segredos do servidor
+### Server Secrets
 
-- `JWT_SECRET`: assina a cookie de sessao
-- `DELEGATOR_MASTER_SECRET`: segredo mestre usado para derivar a identidade delegada por eleitor
-- `NIF_HASH_PEPPER`: segredo dedicado ao hashing do NIF
-- `WHITELIST_SIGNER_PRIVATE_KEY`: chave privada do backend que assina a autorizacao usada no voto
+- `JWT_SECRET`: signs the session cookie
+- `DELEGATOR_MASTER_SECRET`: master secret used to derive the delegated identity per voter
+- `NIF_HASH_PEPPER`: dedicated secret used for NIF hashing
+- `WHITELIST_SIGNER_PRIVATE_KEY`: backend private key that signs the vote authorization
 
-### Configuracao publica / runtime
+### Public / Runtime Configuration
 
-- `NEXT_PUBLIC_CMD_CLIENT_ID`: client id usado na autenticacao
-- `NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS`: endereco do contrato da eleicao
-- `NEXT_PUBLIC_JSON_RPC_NODE_PROVIDER`: endpoint RPC da chain
-- `NEXT_PUBLIC_BUNDLER_URL`: endpoint do bundler, necessario fora de Anvil
-- `NEXT_PUBLIC_PAYMASTER_URL`: endpoint do paymaster, necessario fora de Anvil
-- `NEXT_PUBLIC_CHAIN_ID`: chain id da rede
+- `NEXT_PUBLIC_CMD_CLIENT_ID`: client ID used in authentication
+- `NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS`: election contract address
+- `NEXT_PUBLIC_JSON_RPC_NODE_PROVIDER`: chain RPC endpoint
+- `NEXT_PUBLIC_BUNDLER_URL`: bundler endpoint, required outside Anvil
+- `NEXT_PUBLIC_PAYMASTER_URL`: paymaster endpoint, required outside Anvil
+- `NEXT_PUBLIC_CHAIN_ID`: network chain ID
 
-## Nota de seguranca
+## Security Note
 
-`NIF_HASH_PEPPER` e `DELEGATOR_MASTER_SECRET` devem ser valores diferentes.
+`NIF_HASH_PEPPER` and `DELEGATOR_MASTER_SECRET` must be different values.
 
-- `NIF_HASH_PEPPER` protege o hash do NIF usado pela aplicacao
-- `DELEGATOR_MASTER_SECRET` deriva a identidade delegada usada para assinar o voto
+- `NIF_HASH_PEPPER` protects the NIF hash used by the application
+- `DELEGATOR_MASTER_SECRET` derives the delegated identity used to sign the vote
 
-Nao reutilizes o mesmo valor para os dois casos. Se o `NIF_HASH_PEPPER` mudar, o `nifHash` calculado para sessoes novas tambem muda. Se o `DELEGATOR_MASTER_SECRET` mudar, as identidades derivadas deixam de coincidir com as anteriores.
+Do not reuse the same value for both cases. If `NIF_HASH_PEPPER` changes, the `nifHash` calculated for new sessions will also change. If `DELEGATOR_MASTER_SECRET` changes, previously derived identities will no longer match.
 
-## Correr em desenvolvimento
+## Run in Development
 
 ```bash
 npm run dev
 ```
 
-Abre `http://localhost:3000`.
+Open `http://localhost:3000`.
 
 ## Scripts
 
@@ -93,22 +94,24 @@ npm run dev
 npm run build
 npm run start
 npm run lint
+npm run typecheck
 ```
 
-## Fluxo da aplicacao
+## Application Flow
 
-1. O utilizador autentica-se por AMA ou login local.
-2. O backend cria uma sessao JWT com os dados do eleitor e o `nifHash`.
-3. O dashboard le o contrato e mostra candidatos, votos e deadline.
-4. Na pagina de voto, a app valida a sessao e a idade do eleitor.
-5. A route `/api/vote` deriva a identidade delegada, deteta a chain via RPC e envia o voto on-chain.
-6. Em Anvil a submissao e direta. Nas restantes redes, a app usa bundler e paymaster.
+1. The user authenticates through AMA or local login.
+2. The backend creates a JWT session with voter data and `nifHash`.
+3. The dashboard reads the contract and shows candidates, votes, and deadline.
+4. On the voting page, the app validates the session and the voter's age.
+5. The `/api/vote` route derives the delegated identity, detects the chain through RPC, and sends the vote on-chain.
+6. On Anvil, submission is direct. On other networks, the app uses bundler and paymaster.
 
-## Ambientes
+## Environments
 
-- O login local de simulacao so aparece fora de producao
-- A autenticacao AMA nesta implementacao usa o endpoint preprod de atributos
+- Local simulation login only appears outside production
+- AMA authentication in this implementation uses the preprod attributes endpoint
+- The AMA login `redirect_uri` uses the application's current `origin`, so the environment in use must be registered with the provider
 
-## Desenvolvimento
+## Development
 
-O projeto usa `next/font` com Geist. Em ambientes sem acesso a rede, o `build` pode falhar ao tentar obter as fontes da Google Fonts.
+The project uses `next/font` with Geist. In environments without network access, `build` may fail when trying to fetch fonts from Google Fonts.

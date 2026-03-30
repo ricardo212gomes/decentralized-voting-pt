@@ -1,26 +1,47 @@
-# Contracts
+# Decentralized Voting PT
 
-Smart contracts e scripts Foundry do projeto de votacao.
+Voting project with a Foundry smart contract and a Next.js web application.
+
+## Structure
+
+- `contracts/`: smart contract, deployment scripts, and Foundry tests
+- `front-end/`: authentication, dashboard, and on-chain vote submission
+
+## Front-end
+
+The front-end documentation lives in `front-end/README.md`.
+
+Basic commands:
+
+```bash
+cd front-end
+npm install
+npm run dev
+```
+
+## Contracts
+
+Smart contracts and Foundry scripts for the voting project.
 
 ## Stack
 
 - Foundry
 - Solidity `0.8.20`
-- OpenZeppelin `ECDSA` e `EIP712`
+- OpenZeppelin `ECDSA` and `EIP712`
 
-## Estrutura
+## Structure
 
-- `contracts/src/Election.sol`: contrato principal da eleicao
-- `contracts/script/Election.s.sol`: script de deploy
-- `contracts/test/Election.t.sol`: testes do contrato
+- `contracts/src/Election.sol`: main election contract
+- `contracts/script/Election.s.sol`: deployment script
+- `contracts/test/Election.t.sol`: contract tests
 
-## Requisitos
+## Requirements
 
-- Foundry instalado
-- RPC endpoint para a rede alvo
-- Uma private key com fundos na rede onde vais fazer deploy
+- Foundry installed
+- An RPC endpoint for the target network
+- A private key with funds on the network where you will deploy
 
-## Comandos base
+## Basic Commands
 
 Build:
 
@@ -29,22 +50,22 @@ cd contracts
 forge build
 ```
 
-Testes:
+Tests:
 
 ```bash
 cd contracts
 forge test
 ```
 
-## Deploy local com Anvil
+## Local Deployment with Anvil
 
-1. Arranca um node local:
+1. Start a local node:
 
 ```bash
 anvil
 ```
 
-2. Noutra shell, faz deploy:
+2. In another shell, deploy:
 
 ```bash
 cd contracts
@@ -52,21 +73,21 @@ cd contracts
 forge script script/Election.s.sol:ElectionScript \
   --rpc-url http://127.0.0.1:8545 \
   --broadcast \
-  --private-key <private-key-do-anvil>
+  --private-key <anvil-private-key>
 ```
 
-O script usa a conta do `--private-key` para duas coisas:
+The script uses the `--private-key` account for two things:
 
-- pagar o deploy
-- definir o `backendSigner` no construtor
+- paying for deployment
+- setting `backendSigner` in the constructor
 
-No fim, o script imprime:
+At the end, the script prints:
 
 - `Election deployed at: ...`
 - `Backend signer: ...`
 - `Chain ID: ...`
 
-## Deploy em Sepolia
+## Deploy to Sepolia
 
 ```bash
 cd contracts
@@ -74,25 +95,25 @@ cd contracts
 forge script script/Election.s.sol:ElectionScript \
   --rpc-url https://ethereum-sepolia-rpc.publicnode.com \
   --broadcast \
-  --private-key <private-key-da-tua-conta> \
+  --private-key <your-account-private-key> \
   --chain-id 11155111
 ```
 
-## Nota importante sobre private keys
+## Important Note About Private Keys
 
-- A private key passada em `--private-key` e a conta que faz o deploy
-- Essa mesma conta fica tambem registada como `backendSigner` do contrato
-- Nao uses a private key default do Anvil em Sepolia ou noutra rede publica
+- The private key passed in `--private-key` is the account that performs the deployment
+- That same account is also registered as the contract's `backendSigner`
+- Do not use Anvil's default private key on Sepolia or any other public network
 
-## Verificar o contrato deployado
+## Verify the Deployed Contract
 
-Depois do deploy, podes confirmar que existe codigo no endereco:
+After deployment, you can confirm that code exists at the address:
 
 ```bash
 cast code <contract-address> --rpc-url <rpc-url>
 ```
 
-E podes testar uma leitura simples:
+You can also test a simple read:
 
 ```bash
 cast call <contract-address> "backendSigner()(address)" --rpc-url <rpc-url>

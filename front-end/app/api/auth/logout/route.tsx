@@ -11,7 +11,7 @@ export async function POST() {
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
-    maxAge: 0, // 👈 deletes the cookie
+    maxAge: 0, // deletes the cookie
   });
 
   return NextResponse.json({ ok: true });

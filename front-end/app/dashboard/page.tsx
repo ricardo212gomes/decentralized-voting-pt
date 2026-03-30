@@ -87,10 +87,11 @@ export default function Dashboard() {
 
   /* -------- derived state -------- */
 
-  const totalVotes = useMemo(() => {
+  const totalCandidateVotes = useMemo(() => {
     if (!candidates) return 0n;
     return candidates.reduce((sum, c) => sum + c.voteCount, 0n);
   }, [candidates]);
+  const totalCountedVotes = totalCandidateVotes + blankVotes;
 
   const chartData = useMemo(() => {
     if (!candidates) return [];
@@ -163,6 +164,21 @@ export default function Dashboard() {
           </p>
         )}
 
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <MetricCard
+            label="Votos válidos"
+            value={totalCandidateVotes.toString()}
+          />
+          <MetricCard
+            label="Votos em branco"
+            value={blankVotes.toString()}
+          />
+          <MetricCard
+            label="Total contabilizado"
+            value={totalCountedVotes.toString()}
+          />
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Candidates */}
           <div className="bg-white p-6 rounded-2xl shadow border">
@@ -173,8 +189,8 @@ export default function Dashboard() {
             <ul className="divide-y divide-gray-300">
               {candidates.map((c, idx) => {
                 const percent =
-                  totalVotes > 0n
-                    ? Number((c.voteCount * 100n) / totalVotes)
+                  totalCountedVotes > 0n
+                    ? Number((c.voteCount * 100n) / totalCountedVotes)
                     : 0;
 
                 return (
@@ -237,6 +253,15 @@ export default function Dashboard() {
           onClose={() => setSelectedCandidate(null)}
         />
       )}
+    </div>
+  );
+}
+
+function MetricCard({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+      <p className="text-sm font-medium text-gray-600">{label}</p>
+      <p className="mt-1 text-3xl font-bold text-green-800">{value}</p>
     </div>
   );
 }

@@ -13,11 +13,20 @@ import { useSession } from '@/components/SessionProvider';
 const electionAddress =
   process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS as `0x${string}`;
 const BLANK_VOTE_ID = MaxUint256;
+const VOTE_ERROR_MESSAGES: Record<string, string> = {
+  UNDERAGE: 'Tem de ter pelo menos 18 anos para votar.',
+  ALREADY_VOTED: 'Este eleitor já registou um voto.',
+  VOTING_ENDED: 'A votação já terminou.',
+  INVALID_CANDIDATE: 'A seleção enviada é inválida.',
+  missing_config: 'A aplicação não está configurada corretamente para votar.',
+  missing_aa_config:
+    'Faltam as configurações do bundler/paymaster para esta rede.',
+};
 
 export default function Vote() {
   const session = useSession();
-  const nif = session?.user?.nif ?? null;
-  const nifHash = session?.user?.nifHash ?? null;
+  const nif = session.user.nif;
+  const nifHash = session.user.nifHash;
 
   const [error, setError] = useState<string | null>(null);
   const [isVoting, setIsVoting] = useState(false);
@@ -28,7 +37,7 @@ export default function Vote() {
 
   const [hasDeadlinePassed, setHasDeadlinePassed] = useState(false);
   const [isDeadlineLoaded, setIsDeadlineLoaded] = useState(false);
-  const birthDate = session?.user?.dataNascimento ?? null;
+  const birthDate = session.user.dataNascimento;
 
   const isUnderage = useMemo(() => {
     if (!birthDate) return true;
@@ -99,14 +108,13 @@ export default function Vote() {
       });
 
       if (!res.ok) {
-        const data = await res.json();
-
-        if (data.error === 'UNDERAGE') {
-          setError('Tem de ter pelo menos 18 anos para votar.');
-          return;
-        }
-
-        throw new Error();
+        const data = (await res.json()) as { error?: string };
+        setError(
+          data.error
+            ? VOTE_ERROR_MESSAGES[data.error] ?? 'Erro ao submeter o voto.'
+            : 'Erro ao submeter o voto.'
+        );
+        return;
       }
 
       await refetchCanVote();
@@ -120,7 +128,6 @@ export default function Vote() {
 
   /* ---------------- Gates ---------------- */
 
-  if (!nif) return <Loading message="Sessão inválida..." />;
   if (!isDeadlineLoaded) return <Loading message="A carregar eleição..." />;
   
   if (hasDeadlinePassed) {

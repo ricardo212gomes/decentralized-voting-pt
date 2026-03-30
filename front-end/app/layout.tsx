@@ -3,8 +3,9 @@ import './globals.css';
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
-  title: 'Portugal Voting Prototype',
-  description: 'A minimal voting prototype using Candide and Next.js',
+  title: 'Voto Livre',
+  description:
+    'Plataforma de votação com autenticação, leitura on-chain e submissão segura de votos.',
 };
 
 export default function RootLayout({
@@ -13,7 +14,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="pt-PT">
       <body className="antialiased">
         <Providers>{children}</Providers>
       </body>

@@ -9,6 +9,8 @@ export function hashNif(nif: string): `0x${string}` {
   }
 
   const normalizedNif = nif.trim();
+  // Hash the pepper with a fixed label first so the final NIF hash is not just
+  // a plain keccak of "pepper + nif" reused elsewhere by accident.
   const pepperHash = keccak256(
     solidityPacked(['string', 'string'], ['nif', pepper])
   );

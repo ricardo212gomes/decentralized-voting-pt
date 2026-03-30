@@ -8,6 +8,13 @@ interface Props {
   onClose: () => void;
 }
 
+const LOCAL_LOGIN_ERRORS: Record<string, string> = {
+  invalid_json: 'O pedido enviado é inválido.',
+  missing_fields: 'Preencha todos os campos obrigatórios.',
+  invalid_birthdate: 'A data de nascimento introduzida é inválida.',
+  missing_jwt_secret: 'A aplicação não está configurada para iniciar sessão.',
+};
+
 export default function LocalLoginModal({ onClose }: Props) {
   const router = useRouter();
 
@@ -43,7 +50,12 @@ export default function LocalLoginModal({ onClose }: Props) {
       });
 
       if (!res.ok) {
-        setError('Não foi possível iniciar sessão.');
+        const data = (await res.json()) as { error?: string };
+        setError(
+          data.error
+            ? LOCAL_LOGIN_ERRORS[data.error] ?? 'Não foi possível iniciar sessão.'
+            : 'Não foi possível iniciar sessão.'
+        );
         return;
       }
 
@@ -72,66 +84,74 @@ export default function LocalLoginModal({ onClose }: Props) {
             Login Local (Simulação AMA)
           </DialogTitle>
 
-          <div className="mt-4 space-y-3">
-            <input
-              placeholder="Nome completo"
-              autoComplete="name"
-              className="w-full rounded border px-3 py-2 text-gray-900 placeholder:text-gray-500"
-              value={form.nome}
-              onChange={(e) => setForm({ ...form, nome: e.target.value })}
-            />
+          <form
+            className="mt-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submit();
+            }}
+          >
+            <div className="space-y-3">
+              <input
+                placeholder="Nome completo"
+                autoComplete="name"
+                autoFocus
+                className="w-full rounded border px-3 py-2 text-gray-900 placeholder:text-gray-500"
+                value={form.nome}
+                onChange={(e) => setForm({ ...form, nome: e.target.value })}
+              />
 
-            <input
-              placeholder="NIF"
-              inputMode="numeric"
-              autoComplete="off"
-              className="w-full rounded border px-3 py-2 text-gray-900 placeholder:text-gray-500"
-              value={form.nif}
-              onChange={(e) => setForm({ ...form, nif: e.target.value })}
-            />
+              <input
+                placeholder="NIF"
+                inputMode="numeric"
+                autoComplete="off"
+                className="w-full rounded border px-3 py-2 text-gray-900 placeholder:text-gray-500"
+                value={form.nif}
+                onChange={(e) => setForm({ ...form, nif: e.target.value })}
+              />
 
-            <input
-              placeholder="NIC"
-              inputMode="numeric"
-              autoComplete="off"
-              className="w-full rounded border px-3 py-2 text-gray-900 placeholder:text-gray-500"
-              value={form.nic}
-              onChange={(e) => setForm({ ...form, nic: e.target.value })}
-            />
+              <input
+                placeholder="NIC"
+                inputMode="numeric"
+                autoComplete="off"
+                className="w-full rounded border px-3 py-2 text-gray-900 placeholder:text-gray-500"
+                value={form.nic}
+                onChange={(e) => setForm({ ...form, nic: e.target.value })}
+              />
 
-            <input
-              type="date"
-              autoComplete="bday"
-              className="w-full rounded border px-3 py-2 text-gray-900 placeholder:text-gray-500"
-              value={form.dataNascimento}
-              onChange={(e) =>
-                setForm({ ...form, dataNascimento: e.target.value })
-              }
-            />
-          </div>
+              <input
+                type="date"
+                autoComplete="bday"
+                className="w-full rounded border px-3 py-2 text-gray-900 placeholder:text-gray-500"
+                value={form.dataNascimento}
+                onChange={(e) =>
+                  setForm({ ...form, dataNascimento: e.target.value })
+                }
+              />
+            </div>
 
-          {error && (
-            <p className="mt-3 text-sm text-red-600">{error}</p>
-          )}
+            {error && (
+              <p className="mt-3 text-sm text-red-600">{error}</p>
+            )}
 
-          <div className="mt-6 flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded border px-4 py-2 text-gray-700 hover:bg-gray-100 cursor-pointer"
-            >
-              Cancelar
-            </button>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded border px-4 py-2 text-gray-700 hover:bg-gray-100 cursor-pointer"
+              >
+                Cancelar
+              </button>
 
-            <button
-              type="button"
-              onClick={submit}
-              disabled={!isFormValid || isSubmitting}
-              className="rounded bg-green-700 px-4 py-2 text-white hover:bg-green-800 cursor-pointer disabled:opacity-60"
-            >
-              {isSubmitting ? 'A entrar...' : 'Entrar'}
-            </button>
-          </div>
+              <button
+                type="submit"
+                disabled={!isFormValid || isSubmitting}
+                className="rounded bg-green-700 px-4 py-2 text-white hover:bg-green-800 cursor-pointer disabled:opacity-60"
+              >
+                {isSubmitting ? 'A entrar...' : 'Entrar'}
+              </button>
+            </div>
+          </form>
         </DialogPanel>
       </Dialog>
     </Transition>

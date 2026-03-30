@@ -2,20 +2,19 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
 
-const secret = new TextEncoder().encode(process.env.JWT_SECRET);
-
 export async function proxy(req: NextRequest) {
+  const jwtSecret = process.env.JWT_SECRET;
   const token = req.cookies.get('ama_session')?.value;
 
-  if (!token) {
+  if (!jwtSecret || !token) {
     return NextResponse.redirect(new URL('/', req.url));
   }
 
   try {
+    const secret = new TextEncoder().encode(jwtSecret);
     await jwtVerify(token, secret);
     return NextResponse.next();
-  } catch (error) {
-    console.error('Token verification failed:', error);
+  } catch {
     return NextResponse.redirect(new URL('/', req.url));
   }
 }
