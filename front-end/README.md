@@ -59,7 +59,7 @@ Fill in the values in `.env.local` before starting the app.
 - `JWT_SECRET`: signs the session cookie
 - `DELEGATOR_MASTER_SECRET`: master secret used to derive the delegated identity per voter
 - `NIF_HASH_PEPPER`: dedicated secret used for NIF hashing
-- `WHITELIST_SIGNER_PRIVATE_KEY`: backend private key that signs the vote authorization
+- `BACKEND_SIGNER_PRIVATE_KEY`: backend private key that signs the vote authorization
 
 ### Public / Runtime Configuration
 

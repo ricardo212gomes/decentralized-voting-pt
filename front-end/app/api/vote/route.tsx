@@ -58,12 +58,12 @@ export async function POST(req: NextRequest) {
     const nifHash = session.user.nifHash;
 
     // ---------------- Config ----------------
-    const backendPrivateKey = process.env.WHITELIST_SIGNER_PRIVATE_KEY;
+    const backendSignerPrivateKey = process.env.BACKEND_SIGNER_PRIVATE_KEY;
     const bundlerUrl = process.env.NEXT_PUBLIC_BUNDLER_URL;
     const rpcUrl = process.env.NEXT_PUBLIC_JSON_RPC_NODE_PROVIDER;
     const paymasterUrl = process.env.NEXT_PUBLIC_PAYMASTER_URL;
 
-    if (!backendPrivateKey || !rpcUrl || !electionAddress) {
+    if (!backendSignerPrivateKey || !rpcUrl || !electionAddress) {
       return NextResponse.json(
         { error: 'missing_config' },
         { status: 500 }
@@ -143,7 +143,7 @@ export async function POST(req: NextRequest) {
     const smartAccount = new Simple7702Account(delegator.address);
 
     // ---------------- Backend signature ----------------
-    const backendWallet = new Wallet(backendPrivateKey);
+    const backendWallet = new Wallet(backendSignerPrivateKey);
     const authorizationExpiry = BigInt(Math.floor(Date.now() / 1000) + 5 * 60);
 
     const backendSignature = await backendWallet.signTypedData(
