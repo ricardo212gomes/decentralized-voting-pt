@@ -13,6 +13,13 @@ export const electionAbi = [
   },
   {
     type: "function",
+    name: "DOMAIN_SEPARATOR",
+    inputs: [],
+    outputs: [{ name: "", type: "bytes32", internalType: "bytes32" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
     name: "deadline",
     inputs: [],
     outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
@@ -50,8 +57,6 @@ export const electionAbi = [
         internalType: "struct Election.Candidate[]",
         components: [
           { name: "name", type: "string", internalType: "string" },
-          { name: "proposal", type: "string", internalType: "string" },
-          { name: "imageURL", type: "string", internalType: "string" },
           { name: "voteCount", type: "uint256", internalType: "uint256" },
         ],
       },
@@ -64,6 +69,7 @@ export const electionAbi = [
     inputs: [
       { name: "nifHash", type: "bytes32", internalType: "bytes32" },
       { name: "candidateIndex", type: "uint256", internalType: "uint256" },
+      { name: "expiry", type: "uint256", internalType: "uint256" },
       { name: "backendSig", type: "bytes", internalType: "bytes" },
     ],
     outputs: [],

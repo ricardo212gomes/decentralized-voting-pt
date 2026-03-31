@@ -12,7 +12,6 @@ export default function AmaCallbackPage() {
       const params = new URLSearchParams(hash);
 
       const accessToken = params.get('access_token');
-      const refreshToken = params.get('refresh_token');
       const expiresIn = params.get('expires_in');
 
       if (hash) {
@@ -20,7 +19,7 @@ export default function AmaCallbackPage() {
       }
 
       if (!accessToken) {
-        router.replace('/login?error=ama_no_token');
+        router.replace('/?error=ama_no_token');
         return;
       }
 
@@ -30,7 +29,6 @@ export default function AmaCallbackPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             accessToken,
-            refreshToken,
             expiresIn,
           }),
         });
@@ -39,7 +37,7 @@ export default function AmaCallbackPage() {
 
         router.replace('/dashboard');
       } catch {
-        router.replace('/login?error=ama_session_failed');
+        router.replace('/?error=ama_session_failed');
       }
     };
 

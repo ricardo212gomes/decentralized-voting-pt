@@ -3,9 +3,16 @@ import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 import type { AmaCitizen, AmaJwtPayload } from '@/lib/session-types';
 import { normalizeBirthDate } from '@/lib/age';
+import { hashNif } from '@/lib/hash';
 
 export async function POST(req: Request) {
-  const body = (await req.json()) as Partial<AmaCitizen>;
+  let body: Partial<AmaCitizen>;
+
+  try {
+    body = (await req.json()) as Partial<AmaCitizen>;
+  } catch {
+    return NextResponse.json({ error: 'invalid_json' }, { status: 400 });
+  }
 
   const jwtSecret = process.env.JWT_SECRET;
   if (!jwtSecret) {
@@ -15,7 +22,7 @@ export async function POST(req: Request) {
     );
   }
 
-  // 🔎 Validação estrutural
+  // Structural validation
   if (
     !body.nome ||
     !body.nif ||
@@ -36,7 +43,7 @@ export async function POST(req: Request) {
     );
   }
 
-  // 🔒 Promote para tipo forte
+  // Promote to the strong type only after validation
   const citizen: AmaCitizen = {
     nome: body.nome,
     nif: body.nif,
@@ -45,13 +52,14 @@ export async function POST(req: Request) {
   };
 
   /* ------------------------------------------------------------
-     Criar JWT tipado corretamente
+     Create a properly typed JWT
   ------------------------------------------------------------- */
 
   const token = jwt.sign(
     {
       provider: 'amagov',
       ...citizen,
+      nifHash: hashNif(citizen.nif),
     } satisfies Omit<AmaJwtPayload, 'iat' | 'exp'>,
     jwtSecret,
     { expiresIn: '24h' }
@@ -66,6 +74,7 @@ export async function POST(req: Request) {
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
+    maxAge: 60 * 60 * 24,
   });
 
   return NextResponse.json({ ok: true });

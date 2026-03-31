@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 import type { AmaCitizen, AmaJwtPayload } from '@/lib/session-types';
 import { normalizeBirthDate } from '@/lib/age';
+import { hashNif } from '@/lib/hash';
 
 const ATTRIBUTE_URL =
   'https://preprod.autenticacao.gov.pt/OAuthResourceServer/Api/AttributeManager';
@@ -14,8 +15,23 @@ const AMA_ATTRIBUTES = [
   'http://interop.gov.pt/MDC/Cidadao/DataNascimento',
 ];
 
+interface AmaAttribute {
+  name: string;
+  value: string | null;
+}
+
 export async function POST(req: Request) {
-  const { accessToken, expiresIn } = await req.json();
+  let body: { accessToken?: unknown; expiresIn?: unknown };
+
+  try {
+    body = (await req.json()) as { accessToken?: unknown; expiresIn?: unknown };
+  } catch {
+    return NextResponse.json({ error: 'invalid_json' }, { status: 400 });
+  }
+
+  const accessToken =
+    typeof body.accessToken === 'string' ? body.accessToken : null;
+  const expiresIn = body.expiresIn;
 
   if (!accessToken) {
     return NextResponse.json({ error: 'no_token' }, { status: 400 });
@@ -55,8 +71,10 @@ export async function POST(req: Request) {
 
     const { token, authenticationContextId } = await postRes.json();
 
-    let attributes: Array<{ name: string; value: string | null }> | null = null;
+    let attributes: AmaAttribute[] | null = null;
 
+    // AMA resolves the requested attributes asynchronously, so we poll until
+    // every requested value is available or the request times out.
     for (let attempt = 1; attempt <= 30; attempt++) {
       const getRes = await fetch(
         `${ATTRIBUTE_URL}?token=${token}&authenticationContextId=${authenticationContextId}`
@@ -64,8 +82,8 @@ export async function POST(req: Request) {
 
       if (!getRes.ok) break;
 
-      const data = await getRes.json();
-      const allReady = data.every((a: any) => a.value !== null);
+      const data = (await getRes.json()) as AmaAttribute[];
+      const allReady = data.every((attribute) => attribute.value !== null);
 
       if (allReady) {
         attributes = data;
@@ -95,7 +113,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'ama_internal_error' }, { status: 500 });
   }
 
-  // 🔒 Promote para AmaCitizen só se válido
+  // Promote to AmaCitizen only after validation
   if (
     !citizenPartial.nome ||
     !citizenPartial.nif ||
@@ -124,17 +142,18 @@ export async function POST(req: Request) {
   };
 
   /* ------------------------------------------------------------
-     Criar JWT tipado
+     Create the typed JWT
   ------------------------------------------------------------- */
 
   const token = jwt.sign(
     {
       provider: 'amagov',
       ...citizen,
+      nifHash: hashNif(citizen.nif),
     } satisfies Omit<AmaJwtPayload, 'iat' | 'exp'>,
     jwtSecret,
     {
-      expiresIn: expiresInSeconds, // usar o expiresIn fornecido pela AMA
+      expiresIn: expiresInSeconds, // use the expiresIn value returned by AMA
     }
   );
 
@@ -147,6 +166,7 @@ export async function POST(req: Request) {
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
+    maxAge: expiresInSeconds,
   });
 
   return NextResponse.json({ ok: true });

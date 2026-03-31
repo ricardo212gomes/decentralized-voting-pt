@@ -1,21 +1,11 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { Providers } from './providers';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
-});
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
-});
-
 export const metadata: Metadata = {
-  title: 'Portugal Voting Prototype',
-  description: 'A minimal voting prototype using Candide and Next.js',
+  title: 'Voto Livre',
+  description:
+    'Plataforma de votação com autenticação, leitura on-chain e submissão segura de votos.',
 };
 
 export default function RootLayout({
@@ -24,8 +14,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+    <html lang="pt-PT">
+      <body className="antialiased">
         <Providers>{children}</Providers>
       </body>
     </html>

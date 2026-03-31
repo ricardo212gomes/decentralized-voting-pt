@@ -5,8 +5,22 @@ import LocalLoginButton from '@/components/LocalLoginButton';
 
 export const dynamic = 'force-dynamic';
 
-export default async function HomePage() {
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  ama_no_token: 'A autenticação AMA não devolveu um access token válido.',
+  ama_session_failed:
+    'Não foi possível concluir a sessão AMA. Tente novamente.',
+};
+
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const session = await getSession();
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const rawError = resolvedSearchParams?.error;
+  const errorCode = Array.isArray(rawError) ? rawError[0] : rawError;
+  const authError = errorCode ? AUTH_ERROR_MESSAGES[errorCode] : null;
   const vercelEnv = process.env.VERCEL_ENV;
   const showLocalLogin = vercelEnv
     ? vercelEnv !== 'production'
@@ -22,6 +36,12 @@ export default async function HomePage() {
         <h1 className="text-4xl sm:text-5xl font-extrabold text-green-900">
           🇵🇹 Voto Livre
         </h1>
+
+        {authError && (
+          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {authError}
+          </div>
+        )}
 
         <p className="text-gray-700 text-lg sm:text-xl">
           Esta é uma plataforma de voto inovadora. <br />

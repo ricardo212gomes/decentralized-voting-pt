@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Image from 'next/image';
 import { useReadContract } from 'wagmi';
 import dynamic from 'next/dynamic';
 import Loading from '@/components/Loading';
 import ProposalModal from '@/components/ProposalModal';
+import { Candidate, enrichCandidates, OnchainCandidate } from '@/lib/candidateMeta';
 import { electionAbi } from '../abi/electionAbi';
 
 const electionAddress =
@@ -13,13 +15,6 @@ const electionAddress =
 const VotePieChart = dynamic(() => import('@/components/VotePieChart'), {
   ssr: false,
 });
-
-interface Candidate {
-  name: string;
-  proposal: string;
-  imageURL: string;
-  voteCount: bigint;
-}
 
 /* ---------------- helpers ---------------- */
 
@@ -81,15 +76,22 @@ export default function Dashboard() {
     functionName: 'getBlankVotes',
   }) as { data?: bigint };
 
-  const candidates = candidatesRaw as Candidate[] | undefined;
+  const candidates = useMemo(
+    () =>
+      Array.isArray(candidatesRaw)
+        ? enrichCandidates(candidatesRaw as OnchainCandidate[])
+        : undefined,
+    [candidatesRaw]
+  );
   const blankVotes = blankVotesRaw ?? 0n;
 
   /* -------- derived state -------- */
 
-  const totalVotes = useMemo(() => {
+  const totalCandidateVotes = useMemo(() => {
     if (!candidates) return 0n;
     return candidates.reduce((sum, c) => sum + c.voteCount, 0n);
   }, [candidates]);
+  const totalCountedVotes = totalCandidateVotes + blankVotes;
 
   const chartData = useMemo(() => {
     if (!candidates) return [];
@@ -162,6 +164,21 @@ export default function Dashboard() {
           </p>
         )}
 
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <MetricCard
+            label="Votos válidos"
+            value={totalCandidateVotes.toString()}
+          />
+          <MetricCard
+            label="Votos em branco"
+            value={blankVotes.toString()}
+          />
+          <MetricCard
+            label="Total contabilizado"
+            value={totalCountedVotes.toString()}
+          />
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Candidates */}
           <div className="bg-white p-6 rounded-2xl shadow border">
@@ -172,15 +189,17 @@ export default function Dashboard() {
             <ul className="divide-y divide-gray-300">
               {candidates.map((c, idx) => {
                 const percent =
-                  totalVotes > 0n
-                    ? Number((c.voteCount * 100n) / totalVotes)
+                  totalCountedVotes > 0n
+                    ? Number((c.voteCount * 100n) / totalCountedVotes)
                     : 0;
 
                 return (
                   <li key={idx} className="py-3 flex gap-3 items-center">
-                    <img
-                      src={c.imageURL}
+                    <Image
+                      src={c.imageSrc}
                       alt={c.name}
+                      width={40}
+                      height={40}
                       className="w-10 h-10 object-contain rounded"
                     />
 
@@ -234,6 +253,15 @@ export default function Dashboard() {
           onClose={() => setSelectedCandidate(null)}
         />
       )}
+    </div>
+  );
+}
+
+function MetricCard({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+      <p className="text-sm font-medium text-gray-600">{label}</p>
+      <p className="mt-1 text-3xl font-bold text-green-800">{value}</p>
     </div>
   );
 }

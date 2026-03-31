@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">Candidate</title>
+  <desc id="desc">Fallback candidate badge</desc>
+  <rect width="256" height="256" rx="36" fill="#f3f4f6"/>
+  <rect x="18" y="18" width="220" height="220" rx="30" fill="#6b7280"/>
+  <circle cx="128" cy="100" r="34" fill="#e5e7eb"/>
+  <path d="M72 188c10-28 34-42 56-42s46 14 56 42Z" fill="#e5e7eb"/>
+</svg>

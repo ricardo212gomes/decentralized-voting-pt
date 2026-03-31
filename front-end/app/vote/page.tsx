@@ -1,42 +1,43 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Image from 'next/image';
 import { MaxUint256 } from 'ethers';
-import { hashNif } from '@/lib/hash';
 import { useReadContract } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
 import Loading from '@/components/Loading';
 import { isAdult } from '@/lib/age';
+import { Candidate, enrichCandidates, OnchainCandidate } from '@/lib/candidateMeta';
 import { useSession } from '@/components/SessionProvider';
 
 const electionAddress =
   process.env.NEXT_PUBLIC_ELECTION_CONTRACT_ADDRESS as `0x${string}`;
-
-interface Candidate {
-  name: string;
-  voteCount: bigint;
-  proposal: string;
-  imageURL: string;
-}
+const BLANK_VOTE_ID = MaxUint256;
+const VOTE_ERROR_MESSAGES: Record<string, string> = {
+  UNDERAGE: 'Tem de ter pelo menos 18 anos para votar.',
+  ALREADY_VOTED: 'Este eleitor já registou um voto.',
+  VOTING_ENDED: 'A votação já terminou.',
+  INVALID_CANDIDATE: 'A seleção enviada é inválida.',
+  missing_config: 'A aplicação não está configurada corretamente para votar.',
+  missing_aa_config:
+    'Faltam as configurações do bundler/paymaster para esta rede.',
+};
 
 export default function Vote() {
   const session = useSession();
-  const nif = session?.user?.nif ?? null;
-
-  const nifHash = useMemo(() => {
-    if (!nif) return null;
-    return hashNif(nif);
-  }, [nif]);
+  const nif = session.user.nif;
+  const nifHash = session.user.nifHash;
 
   const [error, setError] = useState<string | null>(null);
   const [isVoting, setIsVoting] = useState(false);
   const [hasJustVoted, setHasJustVoted] = useState(false);
   const [selectedCandidate, setSelectedCandidate] =
     useState<bigint | null>(null);
+  const isBlankVoteSelected = selectedCandidate === BLANK_VOTE_ID;
 
   const [hasDeadlinePassed, setHasDeadlinePassed] = useState(false);
   const [isDeadlineLoaded, setIsDeadlineLoaded] = useState(false);
-  const birthDate = session?.user?.dataNascimento ?? null;
+  const birthDate = session.user.dataNascimento;
 
   const isUnderage = useMemo(() => {
     if (!birthDate) return true;
@@ -66,9 +67,13 @@ export default function Vote() {
     functionName: 'getCandidates',
   });
 
-  const candidates: Candidate[] = Array.isArray(candidatesData)
-    ? (candidatesData as Candidate[])
-    : [];
+  const candidates = useMemo(
+    () =>
+      Array.isArray(candidatesData)
+        ? enrichCandidates(candidatesData as OnchainCandidate[])
+        : [],
+    [candidatesData]
+  );
 
   /* ---------------- Deadline ---------------- */
 
@@ -103,14 +108,13 @@ export default function Vote() {
       });
 
       if (!res.ok) {
-        const data = await res.json();
-
-        if (data.error === 'UNDERAGE') {
-          setError('Tem de ter pelo menos 18 anos para votar.');
-          return;
-        }
-
-        throw new Error();
+        const data = (await res.json()) as { error?: string };
+        setError(
+          data.error
+            ? VOTE_ERROR_MESSAGES[data.error] ?? 'Erro ao submeter o voto.'
+            : 'Erro ao submeter o voto.'
+        );
+        return;
       }
 
       await refetchCanVote();
@@ -124,7 +128,6 @@ export default function Vote() {
 
   /* ---------------- Gates ---------------- */
 
-  if (!nif) return <Loading message="Sessão inválida..." />;
   if (!isDeadlineLoaded) return <Loading message="A carregar eleição..." />;
   
   if (hasDeadlinePassed) {
@@ -190,8 +193,13 @@ export default function Vote() {
 
               <button
                 type="button"
-                onClick={() => setSelectedCandidate(MaxUint256)}
-                className="w-full py-2 rounded-md font-medium text-gray-600 border border-gray-300 hover:bg-gray-100 cursor-pointer"
+                aria-pressed={isBlankVoteSelected}
+                onClick={() => setSelectedCandidate(BLANK_VOTE_ID)}
+                className={`w-full py-2 rounded-md font-medium border transition-all cursor-pointer ${
+                  isBlankVoteSelected
+                    ? 'border-green-700 bg-green-100 text-green-900'
+                    : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-100'
+                }`}
               >
                 Votar em Branco
               </button>
@@ -268,9 +276,11 @@ function CandidateList({
             }`}
           >
             <div className="flex items-center gap-4">
-              <img
-                src={c.imageURL}
+              <Image
+                src={c.imageSrc}
                 alt={c.name}
+                width={64}
+                height={64}
                 className="max-w-[64px] max-h-[64px] object-contain"
               />
               <div>

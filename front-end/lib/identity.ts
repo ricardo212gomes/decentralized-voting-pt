@@ -5,7 +5,9 @@ export function getDelegatorForSession(nif: string) {
   if (!master) {
     throw new Error('missing_delegator_master_secret');
   }
-  
+
+  // Keep the delegated wallet deterministic per voter so the backend can
+  // rebuild the same signer on demand without storing per-user private keys.
   const privateKey = keccak256(
     solidityPacked(['string', 'string'], [master, nif])
   );
