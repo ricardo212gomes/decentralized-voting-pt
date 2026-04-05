@@ -153,9 +153,7 @@ export async function POST(req: Request) {
     let latestAttributes: AmaAttribute[] = [];
 
     // AMA resolves the requested attributes asynchronously, so we poll until
-    // all requested values are available or the request times out. If optional
-    // address fields stay unresolved, we still accept the response once the
-    // mandatory citizen attributes are present.
+    // all requested values are available or the request times out.
     for (let attempt = 1; attempt <= 30; attempt++) {
       const pollUrl = new URL(ATTRIBUTE_URL);
       pollUrl.searchParams.set('token', token);
@@ -210,7 +208,7 @@ export async function POST(req: Request) {
     if (!attributes) {
       if (hasRequiredAttributes(latestAttributes)) {
         logAmaDebug(
-          'AMA optional address attributes did not fully resolve before timeout; using partial payload',
+          'AMA attributes did not fully resolve before timeout; using latest payload with required attributes',
           latestAttributes
         );
         attributes = latestAttributes;
@@ -235,23 +233,6 @@ export async function POST(req: Request) {
       nif: getAttr(AMA_ATTRIBUTE_URIS.nif),
       nic: getAttr(AMA_ATTRIBUTE_URIS.nic),
       dataNascimento: getAttr(AMA_ATTRIBUTE_URIS.dataNascimento),
-      morada: getAttr(AMA_ATTRIBUTE_URIS.morada),
-      distrito: getAttr(AMA_ATTRIBUTE_URIS.distrito),
-      concelho: getAttr(AMA_ATTRIBUTE_URIS.concelho),
-      freguesia: getAttr(AMA_ATTRIBUTE_URIS.freguesia),
-      abrTipoDeVia: getAttr(AMA_ATTRIBUTE_URIS.abrTipoDeVia),
-      tipoDeVia: getAttr(AMA_ATTRIBUTE_URIS.tipoDeVia),
-      designacaoDaVia: getAttr(AMA_ATTRIBUTE_URIS.designacaoDaVia),
-      abrTipoEdificio: getAttr(AMA_ATTRIBUTE_URIS.abrTipoEdificio),
-      tipoEdificio: getAttr(AMA_ATTRIBUTE_URIS.tipoEdificio),
-      numeroPorta: getAttr(AMA_ATTRIBUTE_URIS.numeroPorta),
-      andar: getAttr(AMA_ATTRIBUTE_URIS.andar),
-      lado: getAttr(AMA_ATTRIBUTE_URIS.lado),
-      lugar: getAttr(AMA_ATTRIBUTE_URIS.lugar),
-      localidade: getAttr(AMA_ATTRIBUTE_URIS.localidade),
-      codigoPostal4: getAttr(AMA_ATTRIBUTE_URIS.codigoPostal4),
-      codigoPostal3: getAttr(AMA_ATTRIBUTE_URIS.codigoPostal3),
-      localidadePostal: getAttr(AMA_ATTRIBUTE_URIS.localidadePostal),
     };
 
     logAmaDebug('Mapped citizen payload from AMA', citizenPartial);
@@ -286,23 +267,6 @@ export async function POST(req: Request) {
     nif: citizenPartial.nif,
     nic: citizenPartial.nic,
     dataNascimento: normalizedBirthDate,
-    morada: citizenPartial.morada,
-    distrito: citizenPartial.distrito,
-    concelho: citizenPartial.concelho,
-    freguesia: citizenPartial.freguesia,
-    abrTipoDeVia: citizenPartial.abrTipoDeVia,
-    tipoDeVia: citizenPartial.tipoDeVia,
-    designacaoDaVia: citizenPartial.designacaoDaVia,
-    abrTipoEdificio: citizenPartial.abrTipoEdificio,
-    tipoEdificio: citizenPartial.tipoEdificio,
-    numeroPorta: citizenPartial.numeroPorta,
-    andar: citizenPartial.andar,
-    lado: citizenPartial.lado,
-    lugar: citizenPartial.lugar,
-    localidade: citizenPartial.localidade,
-    codigoPostal4: citizenPartial.codigoPostal4,
-    codigoPostal3: citizenPartial.codigoPostal3,
-    localidadePostal: citizenPartial.localidadePostal,
   };
 
   /* ------------------------------------------------------------
@@ -336,14 +300,6 @@ export async function POST(req: Request) {
   logAmaDebug('AMA session cookie issued', {
     nif: citizen.nif,
     nic: citizen.nic,
-    hasAddressData: Object.entries(citizen).some(([key, value]) =>
-      key !== 'nome' &&
-      key !== 'nif' &&
-      key !== 'nic' &&
-      key !== 'dataNascimento' &&
-      typeof value === 'string' &&
-      value.length > 0
-    ),
   });
 
   return NextResponse.json({ ok: true });

@@ -110,7 +110,6 @@ npm run typecheck
 
 - Local simulation login only appears outside production
 - AMA authentication in this implementation uses the preprod attributes endpoint
-- AMA authentication now requests extra address attributes such as `Distrito`, `Concelho`, `Freguesia`, postal code fields, and `Morada`
 - The AMA login `redirect_uri` uses the application's current `origin`, so the environment in use must be registered with the provider
 
 ## Development

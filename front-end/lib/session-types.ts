@@ -1,24 +1,4 @@
-export interface AmaAddress {
-  morada?: string;
-  distrito?: string;
-  concelho?: string;
-  freguesia?: string;
-  abrTipoDeVia?: string;
-  tipoDeVia?: string;
-  designacaoDaVia?: string;
-  abrTipoEdificio?: string;
-  tipoEdificio?: string;
-  numeroPorta?: string;
-  andar?: string;
-  lado?: string;
-  lugar?: string;
-  localidade?: string;
-  codigoPostal4?: string;
-  codigoPostal3?: string;
-  localidadePostal?: string;
-}
-
-export interface AmaCitizen extends AmaAddress {
+export interface AmaCitizen {
   nome: string;
   nif: string;
   nic: string;
