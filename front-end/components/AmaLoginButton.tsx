@@ -1,14 +1,11 @@
 'use client';
 
+import { AMA_OAUTH_SCOPE } from '@/lib/ama';
+
 export function AmaLoginButton() {
   const clientId = process.env.NEXT_PUBLIC_CMD_CLIENT_ID;
   const isConfigured = Boolean(clientId);
-  const scope = encodeURIComponent(
-    'http://interop.gov.pt/MDC/Cidadao/NomeProprio ' +
-      'http://interop.gov.pt/MDC/Cidadao/NIC ' +
-      'http://interop.gov.pt/MDC/Cidadao/DataNascimento ' +
-      'http://interop.gov.pt/MDC/Cidadao/NIF'
-  );
+  const scope = encodeURIComponent(AMA_OAUTH_SCOPE);
 
   return (
     <div className="flex flex-col items-center gap-2">
