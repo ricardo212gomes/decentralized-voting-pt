@@ -22,7 +22,7 @@ contract Election is EIP712 {
     address public immutable backendSigner;
 
     // ============ EVENTS ============
-    event Voted(bytes32 indexed nifHash, uint256 indexed candidateIndex);
+    event Voted(bytes32 indexed nifHash);
 
     // ============ CONSTRUCTOR ============
     constructor(address _backendSigner) EIP712("Election", "1") {
@@ -94,6 +94,6 @@ contract Election is EIP712 {
             }
         }
 
-        emit Voted(nifHash, candidateIndex);
+        emit Voted(nifHash);
     }
 }
