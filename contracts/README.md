@@ -1,4 +1,4 @@
-# Voto Livre Contracts
+# eVoto Portugal Contracts
 
 Smart contracts and Foundry scripts for the voting project.
 

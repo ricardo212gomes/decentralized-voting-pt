@@ -3,7 +3,7 @@ import './globals.css';
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
-  title: 'Voto Livre',
+  title: 'eVoto Portugal',
   description:
     'Plataforma de votação com autenticação, leitura on-chain e submissão segura de votos.',
 };

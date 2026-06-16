@@ -34,7 +34,7 @@ export default async function HomePage({
     <main className="flex flex-col items-center justify-center min-h-screen bg-[#F2F0EC] px-4 text-center animate-fade-in">
       <div className="max-w-xl space-y-6">
         <h1 className="text-4xl sm:text-5xl font-extrabold text-green-900">
-          🇵🇹 Voto Livre
+          🇵🇹 eVoto Portugal
         </h1>
 
         {authError && (

@@ -1,4 +1,4 @@
-# Voto Livre Front-end
+# eVoto Portugal Front-end
 
 Next.js front-end for the voting platform. This application handles voter authentication, election state reads, and vote submission to the smart contract.
 
