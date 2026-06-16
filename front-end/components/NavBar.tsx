@@ -25,7 +25,7 @@ export function NavBar() {
     <nav className="w-full flex justify-between items-center px-6 py-4 bg-[#1B3A2F] text-white shadow-md">
       <div className="flex items-center gap-6">
         <span className="text-lg font-bold text-yellow-400">
-          Voto Livre
+          eVoto Portugal
         </span>
 
         <Link href="/dashboard" className={linkStyle('/dashboard')}>
