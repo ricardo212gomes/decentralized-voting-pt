@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
+import { Dialog, DialogPanel, DialogTitle, Transition } from '@headlessui/react';
 import { MaxUint256 } from 'ethers';
 import { useReadContract } from 'wagmi';
 import { electionAbi } from '../abi/electionAbi';
@@ -33,6 +34,7 @@ export default function Vote() {
   const [hasJustVoted, setHasJustVoted] = useState(false);
   const [selectedCandidate, setSelectedCandidate] =
     useState<bigint | null>(null);
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const isBlankVoteSelected = selectedCandidate === BLANK_VOTE_ID;
 
   const [hasDeadlinePassed, setHasDeadlinePassed] = useState(false);
@@ -75,6 +77,13 @@ export default function Vote() {
     [candidatesData]
   );
 
+  const selectedVoteLabel = useMemo(() => {
+    if (selectedCandidate === null) return null;
+    if (selectedCandidate === BLANK_VOTE_ID) return 'Voto em Branco';
+
+    return candidates[Number(selectedCandidate)]?.name ?? null;
+  }, [candidates, selectedCandidate]);
+
   /* ---------------- Deadline ---------------- */
 
   useEffect(() => {
@@ -89,12 +98,23 @@ export default function Vote() {
 
   /* ---------------- Vote ---------------- */
 
+  const requestVoteConfirmation = () => {
+    if (selectedCandidate === null) {
+      setError('Selecione um candidato.');
+      return;
+    }
+
+    setError(null);
+    setIsConfirmModalOpen(true);
+  };
+
   const handleVote = async () => {
     if (selectedCandidate === null) {
       setError('Selecione um candidato.');
       return;
     }
 
+    setIsConfirmModalOpen(false);
     setError(null);
     setIsVoting(true);
 
@@ -207,7 +227,7 @@ export default function Vote() {
               <div className="text-center">
                 <button
                   type="button"
-                  onClick={handleVote}
+                  onClick={requestVoteConfirmation}
                   disabled={selectedCandidate === null}
                   className="bg-green-700 hover:bg-green-800 text-white font-semibold px-8 py-3 rounded-lg shadow-md disabled:opacity-50 cursor-pointer"
                 >
@@ -218,6 +238,13 @@ export default function Vote() {
           )}
         </main>
       </div>
+
+      <ConfirmVoteModal
+        isOpen={isConfirmModalOpen}
+        voteLabel={selectedVoteLabel}
+        onClose={() => setIsConfirmModalOpen(false)}
+        onConfirm={handleVote}
+      />
     </div>
   );
 }
@@ -297,5 +324,72 @@ function CandidateList({
         );
       })}
     </ul>
+  );
+}
+
+function ConfirmVoteModal({
+  isOpen,
+  voteLabel,
+  onClose,
+  onConfirm,
+}: {
+  isOpen: boolean;
+  voteLabel: string | null;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <Transition appear show={isOpen} as={Fragment}>
+      <Dialog
+        as="div"
+        className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        onClose={onClose}
+      >
+        <div
+          className="fixed inset-0 bg-black/30 backdrop-blur-sm"
+          aria-hidden="true"
+        />
+
+        <DialogPanel className="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 text-left shadow-xl">
+          <DialogTitle className="text-xl font-semibold text-gray-900">
+            Confirmar voto
+          </DialogTitle>
+
+          <div className="mt-4 space-y-4">
+            <div className="rounded-lg border border-green-200 bg-green-50 p-4">
+              <p className="text-sm font-medium text-green-900">
+                Opção selecionada
+              </p>
+              <p className="mt-1 text-lg font-semibold text-green-800">
+                {voteLabel ?? 'Voto selecionado'}
+              </p>
+            </div>
+
+            <p className="text-sm leading-6 text-gray-700">
+              Este processo é irreversível. Depois de confirmar, o voto será
+              registado e não poderá ser alterado.
+            </p>
+          </div>
+
+          <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 cursor-pointer"
+            >
+              Cancelar
+            </button>
+
+            <button
+              type="button"
+              onClick={onConfirm}
+              className="rounded-md bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800 cursor-pointer"
+            >
+              Confirmar e submeter
+            </button>
+          </div>
+        </DialogPanel>
+      </Dialog>
+    </Transition>
   );
 }
