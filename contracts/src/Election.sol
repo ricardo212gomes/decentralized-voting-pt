@@ -21,15 +21,12 @@ contract Election is EIP712 {
 
     address public immutable backendSigner;
 
-    // ============ EVENTS ============
-    event Voted(bytes32 indexed nifHash, uint256 indexed candidateIndex);
-
     // ============ CONSTRUCTOR ============
     constructor(address _backendSigner) EIP712("Election", "1") {
         backendSigner = _backendSigner;
 
-        // June 24, 2026 23:59:59 UTC
-        deadline = 1782345599;
+        // December 31, 2026 23:59:59 UTC
+        deadline = 1798761599;
 
         candidates.push(Candidate("PSD", 0));
 
@@ -94,6 +91,5 @@ contract Election is EIP712 {
             }
         }
 
-        emit Voted(nifHash, candidateIndex);
     }
 }
