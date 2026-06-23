@@ -7,8 +7,12 @@ export const dynamic = 'force-dynamic';
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
   ama_no_token: 'A autenticação AMA não devolveu um access token válido.',
-  ama_session_failed:
-    'Não foi possível concluir a sessão AMA. Tente novamente.',
+  ama_session_failed: 'Não foi possível concluir a sessão AMA. Tente novamente.',
+  ama_cancelled: 'Autenticação cancelada.',
+  ama_invalid_request: 'Pedido de autenticação inválido.',
+  ama_unauthorized_client: 'Cliente não autorizado pela AMA.',
+  ama_unsupported_grant_type: 'Tipo de autorização não suportado.',
+  ama_state_mismatch: 'Falha de segurança na autenticação. Tente novamente.',
 };
 
 export default async function HomePage({

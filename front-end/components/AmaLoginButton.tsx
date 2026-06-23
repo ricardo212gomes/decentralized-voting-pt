@@ -21,6 +21,9 @@ export function AmaLoginButton() {
 
           // Build the callback from the current origin so the same code works in
           // local/dev/staging environments, as long as that URI is registered.
+          const state = crypto.randomUUID();
+          sessionStorage.setItem('ama_oauth_state', state);
+
           const redirectUri = encodeURIComponent(
             `${window.location.origin}/api/auth/callback/amagov`
           );
@@ -29,7 +32,8 @@ export function AmaLoginButton() {
             '?response_type=token' +
             `&client_id=${clientId}` +
             `&redirect_uri=${redirectUri}` +
-            `&scope=${scope}`;
+            `&scope=${scope}` +
+            `&state=${state}`;
 
           window.location.href = amaAuthUrl;
         }}

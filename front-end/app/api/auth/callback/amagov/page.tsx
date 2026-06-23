@@ -11,11 +11,26 @@ export default function AmaCallbackPage() {
       const hash = window.location.hash.slice(1);
       const params = new URLSearchParams(hash);
 
-      const accessToken = params.get('access_token');
-      const expiresIn = params.get('expires_in');
-
       if (hash) {
         window.history.replaceState(null, '', window.location.pathname);
+      }
+
+      const error = params.get('error');
+      if (error) {
+        router.replace(`/?error=ama_${error}`);
+        return;
+      }
+
+      const accessToken = params.get('access_token');
+      const expiresIn = params.get('expires_in');
+      const returnedState = params.get('state');
+
+      const expectedState = sessionStorage.getItem('ama_oauth_state');
+      sessionStorage.removeItem('ama_oauth_state');
+
+      if (!expectedState || returnedState !== expectedState) {
+        router.replace('/?error=ama_state_mismatch');
+        return;
       }
 
       if (!accessToken) {
