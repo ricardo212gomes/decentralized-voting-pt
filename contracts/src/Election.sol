@@ -28,8 +28,8 @@ contract Election is EIP712 {
     constructor(address _backendSigner) EIP712("Election", "1") {
         backendSigner = _backendSigner;
 
-        // June 24, 2026 23:59:59 UTC
-        deadline = 1782345599;
+        // December 31, 2026 23:59:59 UTC
+        deadline = 1798761599;
 
         candidates.push(Candidate("PSD", 0));
 
