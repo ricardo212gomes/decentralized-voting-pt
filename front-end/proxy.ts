@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { jwtVerify } from 'jose';
+import jwt from 'jsonwebtoken';
 
 export async function proxy(req: NextRequest) {
   const jwtSecret = process.env.JWT_SECRET;
@@ -11,8 +11,7 @@ export async function proxy(req: NextRequest) {
   }
 
   try {
-    const secret = new TextEncoder().encode(jwtSecret);
-    await jwtVerify(token, secret);
+    jwt.verify(token, jwtSecret);
     return NextResponse.next();
   } catch {
     return NextResponse.redirect(new URL('/', req.url));

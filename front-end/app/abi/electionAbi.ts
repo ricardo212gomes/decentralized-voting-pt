@@ -75,13 +75,4 @@ export const electionAbi = [
     outputs: [],
     stateMutability: "nonpayable",
   },
-  {
-    type: "event",
-    name: "Voted",
-    inputs: [
-      { name: "nifHash", type: "bytes32", indexed: true, internalType: "bytes32" },
-      { name: "candidateIndex", type: "uint256", indexed: true, internalType: "uint256" },
-    ],
-    anonymous: false,
-  },
 ] as const;
